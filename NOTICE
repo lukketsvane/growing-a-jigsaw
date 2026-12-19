@@ -8,5 +8,14 @@ International (https://creativecommons.org/licenses/by/4.0/).
 
 The four letter studies are based on Archivo by the Archivo Project Authors,
 https://github.com/google/fonts/tree/main/ofl/archivo, under SIL OFL 1.1.
-This repository contains drawings and no font binaries. No training examples
-come from commercial jigsaw products. See the paper for design precedents.
+The web page bundles Crimson Pro, copyright 2018 The Crimson Pro Project
+Authors (https://github.com/Fonthausen/CrimsonPro), under SIL OFL 1.1.
+The full font license is at docs/fonts/CrimsonPro-OFL.txt.
+
+The files under examples/rock, data/rock and the three corresponding web
+examples adapt earlier PetroNet silhouettes based on documentation from
+the Swedish Rock Art Research Archives (SHFA), University of Gothenburg.
+The attributed drawings retain CC BY 4.0. See data/rock/sources.csv and
+the description inside each SVG for creators, sites and source records.
+Separate marks have been omitted, contours smoothed and holes filled.
+No training examples come from commercial jigsaw products.
