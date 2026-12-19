@@ -20,7 +20,7 @@ def expand(x, basis):
         # A compact adherence model using raster evidence alone.
         x = x[:, [0, 7, 14, 15, 16, 17, 18, 19]]
     return np.column_stack((x, np.tanh(gap/band), np.tanh(gap/(4*band)),
-                            np.clip(x[:, 16]/.06, -1., 0.)))
+                            np.clip(gap[:, 4]/.06, -1., 0.)))
 
 
 def sigmoid(x):
