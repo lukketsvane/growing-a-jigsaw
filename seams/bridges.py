@@ -58,8 +58,12 @@ def bridges(layout, panel, size=1., extend=True):
 
 
 
-def plan(layout, panel):
-    offers = bridges(layout, panel)
+def plan(layout, panel, proposal=1):
+    if proposal == 2:
+        from .corridors import corridors
+        offers = corridors(layout, panel, size=1.14, avoid=1., launch=.035)
+    else:
+        offers = bridges(layout, panel)
     first = np.full(panel.shape, -1., np.float32)
     second = first.copy()
     who = np.full(panel.shape, -1, np.int32)

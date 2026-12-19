@@ -7,7 +7,7 @@ from pathlib import Path
 import time
 import numpy as np
 import torch
-from scripts.network import ScoreNet, export, objectives
+from scripts.network import ScoreNet, export, objectives, save_checked
 from scripts.routes import route_objective
 from scripts.train_field import Packs, predict, measure
 
@@ -15,8 +15,10 @@ from scripts.train_field import Packs, predict, measure
 @dataclass(frozen=True)
 class Setting:
     width: int = 12
+    retention: float = 0.
+    flip: bool = False
     blind: bool = False
-    prior: bool = False
+    prior: int = 0
     operator: str = "path"
     kind: str = "soft"
     weight: float = .22
@@ -45,6 +47,23 @@ VARIANTS = {
     "margin": replace(BASE, target=.085),
     "route-only": replace(BASE, weights=(2., .20, 0., 3., 1., .16)),
     "joint-control": replace(BASE, weight=0.),
+    "rim": replace(BASE, prior=True, weight=.57, operator="strict"),
+    "guard": replace(BASE, prior=True, weight=.48, operator="thick"),
+    "cap": replace(BASE, prior=True, weight=.75, kind="bounded"),
+    "hold": replace(BASE, prior=True, weight=.99, required=14),
+    "share": replace(BASE, prior=True, weight=.43, kind="share", target=.017),
+    "rim-share": replace(BASE, prior=True, weight=.43, operator="strict", kind="share", target=.017),
+    "guard-share": replace(BASE, prior=True, weight=.43, operator="thick", kind="share", target=.017),
+    "guard-cap": replace(BASE, prior=True, weight=.57, operator="thick", kind="bounded"),
+    "inset": replace(BASE, prior=True, weight=.60, operator="inset"),
+    "inset-cap": replace(BASE, prior=True, weight=.84, operator="inset", kind="bounded"),
+    "deep": replace(BASE, prior=True, weight=.8, steps=32, target=.024, kind="bounded"),
+    "clean": replace(BASE, prior=True, weight=.73, steps=28, target=.018,
+                     kind="share", weights=(3., .30, .11, 1., 1., .08)),
+    "quarter": replace(BASE, prior=True, weight=.70, steps=28, target=.028, required=14,
+                       width=16, weights=(2., .20, .06, 1., 1.8, .07)),
+    "wide-guard": replace(BASE, prior=True, weight=.44, 
+                          operator="thick", width=16, weights=(3., .30, .12, 1., 1.8, .08)),
     "bid": replace(BASE, prior=True),
     "bid-fit": replace(BASE, prior=True, weight=0., weights=(2., .20, 0., 3., 1., .16)),
     "bid-free": replace(BASE, prior=True, weight=0., weights=(2., .20, .30, 3., 1., .16)),
@@ -61,10 +80,44 @@ VARIANTS = {
 }
 
 
+# The alternative proposal has two channels too. It routes through the
+# free surface by a shortest path instead of jumping to a nearby outline.
+for key, parent in {
+    "path-prior": "bid", "path-fit": "bid-fit", "path-balance": "bid-balance",
+    "path-firm": "bid-strong", "path-hold": "hold", "path-share": "share",
+    "path-inset": "inset", "path-local": "bid-local", "path-free": "bid-free",
+    "path-cover": "quarter", "path-deep": "deep", "path-border": "clean"
+}.items():
+    VARIANTS[key] = replace(VARIANTS[parent], prior=2)
+
+
+# Paired ablations of the positive and negative uses of the same graph.
+PAIR = replace(BASE, prior=1, weight=.83, target=.024, steps=28, required=13,
+               kind="discount", retention=.42)
+PAIRS = {
+    "pair-control": replace(PAIR, retention=0.),
+    "pair": PAIR,
+    "pair-soft": replace(PAIR, retention=.18),
+    "pair-firm": replace(PAIR, retention=.80),
+    "pair-ink": replace(PAIR, retention=.22, kind="ink"),
+    "pair-quota": replace(PAIR, retention=.33, weight=.60, kind="quota"),
+    "pair-high": replace(PAIR, retention=.74, weight=1.35),
+    "pair-thin": replace(PAIR, retention=.56, weight=1.25, steps=20, required=12),
+    "pair-recall": replace(PAIR, retention=.45, kind="recall", weight=1.1),
+    "pair-tie": replace(PAIR, retention=.26, weight=1.22, required=14),
+    "pair-solo": replace(PAIR, weight=.73, flip=True),
+    "pair-opt": replace(PAIR, weight=1.12, flip=True, width=16, kind="recall"),
+    "pair-warm": replace(PAIR, retention=.34, weight=.97, kind="warm"),
+}
+VARIANTS.update(PAIRS)
+VARIANTS.update({"geo-"+k: replace(v, prior=2) for k, v in PAIRS.items()})
+
+
 def train(args, train_set, dev, trial, seed):
     spec = VARIANTS[trial]
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
+    augment = np.random.default_rng(seed+6612)
     device = train_set.x.device
     net = ScoreNet(spec.width, spec.blind, spec.prior).to(device=device, memory_format=torch.channels_last)
     parameters = sum(p.numel() for p in net.parameters())
@@ -78,10 +131,17 @@ def train(args, train_set, dev, trial, seed):
     for step in range(1, args.steps+1):
         ids = rng.integers(train_set.n, size=args.batch)
         x, owner, sites = train_set.batch(ids)
+        if spec.flip:
+            from scripts.reciprocal import shift
+            x, owner, sites = shift(x, owner, sites, int(augment.integers(8)))
         scores = predict(net, x, amp=amp)
         vector = objectives(scores, x, owner, sites, "joint")
         loss = vector @ coeff
-        if spec.weight:
+        if spec.retention or spec.kind == "discount":
+            from scripts.reciprocal import costs
+            negative, positive = costs(scores, x, owner, sites, spec)
+            loss = loss + spec.weight*negative + spec.retention*positive
+        elif spec.weight:
             route = route_objective(scores, x, owner, sites, operator=spec.operator,
                                     steps=spec.steps, required=spec.required,
                                     kind=spec.kind, target=spec.target)[0]
@@ -111,7 +171,7 @@ def train(args, train_set, dev, trial, seed):
     export(net, run.with_suffix(".npz"))
     rows[-1]["sha256"] = hashlib.sha256(run.with_suffix(".npz").read_bytes()).hexdigest()
     rows[-1]["setting"] = asdict(spec)
-    run.with_suffix(".json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
+    save_checked(run.with_suffix(".json"), json.dumps(rows, indent=2).encode("utf-8"))
 
 
 def main():

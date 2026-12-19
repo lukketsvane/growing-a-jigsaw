@@ -14,7 +14,7 @@ def bids(panel, model, layout=None):
     """High score wins. Analytical rules share the same scale and projection."""
     if getattr(model, "prior", False):
         from .bridges import plan
-        for i, prior in enumerate(plan(layout, panel)):
+        for i, prior in enumerate(plan(layout, panel, model.prior)):
             yield model(np.concatenate([panel.channels(i), prior]))
         return
     if isinstance(model, str):
@@ -36,12 +36,12 @@ def bids(panel, model, layout=None):
 
 def _reference_piece(poly, pitch):
     """Blunt very long points while retaining the silhouette near its core."""
-    r = min(1.94, .104*pitch)
-    outline = poly.buffer(.20*r, quad_segs=8)
+    r = min(1.70, .098*pitch)
+    outline = poly.buffer(.05*r, quad_segs=8)
     core = outline.buffer(-r, quad_segs=8)
     if core.geom_type != "Polygon" or core.is_empty:
         return poly
-    return outline.intersection(core.buffer(r+min(1.13, .04*pitch), quad_segs=10))
+    return outline.intersection(core.buffer(r+min(1.66, .065*pitch), quad_segs=10))
 
 
 def contest(layout, panel, values, anchors=(), factor=3):
@@ -79,7 +79,7 @@ def contest(layout, panel, values, anchors=(), factor=3):
     return labels, step, locked
 
 
-def project(layout, labels, step, locked, anchors=(), neck=1.84, smooth=.037):
+def project(layout, labels, step, locked, anchors=(), neck=1.84, smooth=.037, soften=False):
     count = len(layout.targets)
     pitch = np.sqrt(layout.area/count)
     samples = pitch/step.mean()
@@ -90,14 +90,14 @@ def project(layout, labels, step, locked, anchors=(), neck=1.84, smooth=.037):
         radius = min(neck, .104*pitch)/np.mean(step)
         for _ in range(2):
             labels = _support(labels, count, radius)
-            if anchors:
+            if anchors and not soften:
                 lost = np.isin(labels, anchors) & free
                 if lost.any():
                     near = distance_transform_edt(lost | ~free | ~inside, return_indices=True,
                                                   return_distances=False)
                     labels[lost] = labels[tuple(p[lost] for p in near)]
                 labels[~free] = locked[~free]
-    faces, domain = trace(labels, count, step, sigma=samples*smooth)
+    faces, domain = trace(labels, count, step, sigma=samples*smooth, anchors=anchors)
     board = Board(faces, layout.targets, layout.openings, layout.names, domain)
     board.audit()
     return board

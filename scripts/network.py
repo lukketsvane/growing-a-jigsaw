@@ -1,4 +1,10 @@
 """A shared scorer trained from positive shapes and unassigned negative strokes."""
+import io
+import os
+from pathlib import Path
+import tempfile
+import time
+
 import numpy as np
 import torch
 from torch import nn
@@ -41,20 +47,47 @@ class ScoreNet(nn.Module):
         return .75*x[:, 10 if self.prior else 0] + .48*self.residual(e).squeeze(1).tanh()
 
 
+def save_checked(path, content):
+    """Checkpoint in memory first, then verify the bytes on both sides of rename."""
+    destination = Path(path)
+    for attempt in range(6):
+        temp = None
+        try:
+            with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False,
+                                             prefix=destination.stem+"-", suffix=".part") as f:
+                temp = Path(f.name)
+                f.write(content)
+            if temp.read_bytes() != content:
+                raise OSError("Temporary checkpoint truncated")
+            os.replace(temp, destination)
+            if destination.read_bytes() != content:
+                raise OSError("Final checkpoint truncated")
+            return
+        except OSError:
+            if attempt == 5:
+                raise
+            time.sleep(2**attempt)
+        finally:
+            if temp is not None:
+                temp.unlink(missing_ok=True)
+
+
 def export(net, path):
     layers = [m for m in net.modules() if isinstance(m, nn.Conv2d)]
     data = {"format": 1, "blind": int(net.blind), "width": net.width}
     if net.prior:
-        data["format"] = 2
+        data["format"] = 1+int(net.prior)
     for i, layer in enumerate(layers):
         data[f"w{i}"] = layer.weight.detach().cpu().numpy()
         data[f"b{i}"] = layer.bias.detach().cpu().numpy()
-    np.savez(path, **data)
+    archive = io.BytesIO()
+    np.savez(archive, **data)
+    save_checked(path, archive.getvalue())
 
 
 def from_numpy(path):
     with np.load(path, allow_pickle=False) as z:
-        net = ScoreNet(int(z["width"]), bool(z["blind"]), int(z["format"]) == 2)
+        net = ScoreNet(int(z["width"]), bool(z["blind"]), int(z["format"])-1)
         layers = [m for m in net.modules() if isinstance(m, nn.Conv2d)]
         with torch.no_grad():
             for i, layer in enumerate(layers):

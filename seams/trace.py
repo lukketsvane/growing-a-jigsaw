@@ -134,7 +134,7 @@ def _assemble(paths, n):
     return np.array(polygons, dtype=object)
 
 
-def trace(raster, n, increment, sigma=2.2):
+def trace(raster, n, increment, sigma=2.2, anchors=()):
     labels = main_components(raster, n)
     arcs = list(_arcs(labels))
     rectangle = (labels >= 0).all()
@@ -142,7 +142,8 @@ def trace(raster, n, increment, sigma=2.2):
     h, w = labels.shape
     for amount in (sigma, .6*sigma, .25*sigma, 0.):
         try:
-            paths = [(a, b, _smooth(p, amount, .115 if amount else 0., increment))
+            paths = [(a, b, _smooth(p, amount*(.5 if a in anchors or b in anchors else 1.),
+                                    .115 if amount else 0., increment))
                      for a, b, p in arcs]
             faces = _assemble(paths, n)
             region = (sh.box(0., 0., w*increment[0], h*increment[1])

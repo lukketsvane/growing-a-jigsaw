@@ -18,6 +18,7 @@ class Layout:
     centers: np.ndarray
     area: float
     coverage: float
+    types: tuple = ()
 
 
 def _sites(domain, n, rng):
@@ -73,7 +74,7 @@ def _jobs(shapes, n, rng):
     return [shapes[i] for i in rng.permutation(ids)]
 
 
-def pack(shapes, domain, count, seed, upright=False, steps=210):
+def pack(shapes, domain, count, seed, upright=False, steps=210, placement=None):
     if count < 1 or not shapes or not domain.is_valid or domain.geom_type != "Polygon":
         raise ValueError("Provide at least one piece and a connected board")
     rng = np.random.default_rng(seed)
@@ -88,6 +89,10 @@ def pack(shapes, domain, count, seed, upright=False, steps=210):
     angles = np.zeros(count) if upright else rng.uniform(-np.pi, np.pi, count)
     z = np.column_stack((centers, angles, np.full(count, .47)))
     ref = z.copy()
+    contacts = None
+    if placement is not None:
+        from .contacts import Contacts
+        contacts = Contacts(jobs, wall, placement)
 
     def loss(params, pressure):
         x = params.reshape(count, 4)
@@ -113,10 +118,20 @@ def pack(shapes, domain, count, seed, upright=False, steps=210):
         for k in range(2):
             dp[:, k] += np.bincount(i, force[:, k], len(r))-np.bincount(j, force[:, k], len(r))
         dr += np.bincount(i, gap, len(r))+np.bincount(j, gap, len(r))
+        if contacts is not None:
+            # Keep attraction independent of the contact penalty schedule.
+            dp *= weight
+            dr *= weight
+            added, extra = contacts(x, p, r, ids, dp, dr)
         dd = np.column_stack((dp, delta[:, 0]*dp[:, 1]-delta[:, 1]*dp[:, 0],
                               (dp*local).sum(1)+dr*radii))
-        grad = weight*np.column_stack([np.bincount(ids, a, count) for a in dd.T])
+        grad = np.column_stack([np.bincount(ids, a, count) for a in dd.T])
         value = weight*(.5*gap@gap+bound)
+        if contacts is not None:
+            grad += extra
+            value += added
+        else:
+            grad *= weight
         target = 1.01
         value += .5*np.sum((scale-target)**2) + .42*np.sum((scale-scale.mean())**2)
         grad[:, 3] += scale-target + .84*(scale-scale.mean())
@@ -140,6 +155,7 @@ def pack(shapes, domain, count, seed, upright=False, steps=210):
         targets.append(p)
         slots.extend(openings)
     coverage = sh.intersection(sh.union_all(targets), domain).area/domain.area
+    type_index = {id(q): k for k, q in enumerate(shapes)}
     chars = "".join(s.name[:1] or "?" for s in jobs)
     return Layout(np.asarray(targets, object), slots, chars, domain, z[:, :2]*length,
-                  domain.area, coverage)
+                  domain.area, coverage, tuple(type_index[id(t)] for t in jobs))

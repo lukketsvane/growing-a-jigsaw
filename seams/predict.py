@@ -26,9 +26,9 @@ class Field:
     def __init__(self, path=None):
         path = Path(path) if path else Path(__file__).with_name("field.npz")
         with np.load(path, allow_pickle=False) as z:
-            if int(z["format"]) not in (1, 2):
+            if int(z["format"]) not in (1, 2, 3):
                 raise ValueError("Unsupported field version")
-            self.prior = int(z["format"]) == 2
+            self.prior = int(z["format"])-1
             self.blind = bool(z["blind"])
             self.width = w = int(z["width"])
             self.layers = []

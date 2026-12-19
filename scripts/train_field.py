@@ -27,7 +27,7 @@ class Packs:
     def __init__(self, path, device, prior=False):
         self.x = torch.from_numpy(np.load(path/"views.npy")).to(device)
         if prior:
-            extra = torch.from_numpy(np.load(path/"prior.npy")).to(device)
+            extra = torch.from_numpy(np.load(path/("corridor.npy" if prior == 2 else "prior.npy"))).to(device)
             self.x = torch.cat([self.x, extra], 2)
         with np.load(path/"labels.npz", allow_pickle=False) as z:
             self.owners = torch.tensor(z["owners"], dtype=torch.long, device=device)

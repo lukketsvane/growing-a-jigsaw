@@ -43,14 +43,33 @@ def connected(scores, source, large, steps=20, operator="path"):
     m = margins(scores)
     if operator == "point":
         return m
-    cap = lifted(m, large)
+    if operator in {"thick", "strict", "inset"}:
+        # Keep a guard ring around the positions credited by the loss.
+        # For "strict" a footprint must also clear the rim.
+        if operator == "strict":
+            m = F.pad(m, (3, 3, 3, 3), value=-torch.inf)
+            a = -F.max_pool2d(-m[:, :, 1:-1, 1:-1], 6, 2)
+            b = -F.max_pool2d(-m, 8, 2)
+        else:
+            a = -F.max_pool2d(-m, 6, 2, 2)
+            b = -F.max_pool2d(-m, 8, 2, 3)
+        cap = torch.where(large, b, a)
+        if operator == "inset":
+            cap = lifted(m, large)
+    else:
+        cap = lifted(m, large)
     if operator == "local":
         return lower(cap, large)
     inside = F.avg_pool2d(source, 2)
+    if operator == "strict":
+        inside = inside.masked_fill(~torch.isfinite(cap), -torch.inf)
     origin = inside.flatten(2).argmax(-1, keepdim=True)
     roots = torch.zeros_like(inside, dtype=torch.bool).flatten(2)
     roots.scatter_(2, origin, True)
     v = propagate(cap, roots.reshape_as(inside), steps)
+    if operator == "inset":
+        dense = F.interpolate(v, scale_factor=2)
+        return torch.where(large, F.max_pool2d(dense, 3, 1, 1), dense)
     return lower(v, large)
 
 
@@ -77,6 +96,16 @@ def route_objective(scores, x, owners, sites, operator="path", steps=20,
         by_piece = quantile
     elif kind == "mean":
         by_piece = penalty.mean(2)
+    elif kind == "share":
+        # A soft estimate of the fraction served by a connected donor.
+        # Keep a penalty on negative margins, even for distant recipients.
+        supply = ((ordered-target)/.023).sigmoid().mean(2)
+        shortfall = F.softplus((.81-supply)/.086)
+        by_piece = .35*quantile + .65*shortfall
+    elif kind == "bounded":
+        # Limit the influence of strokes for which no economical path exists.
+        bar = .35*quantile+.65*penalty[:, :, :required].mean(2)
+        by_piece = .2*bar+2.4*torch.tanh(bar/3.)
     else:
         by_piece = .35*quantile+.65*penalty[:, :, :required].mean(2)
     best = by_piece.masked_fill(forbidden, 1.e4).amin(-1)
