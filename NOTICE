@@ -1,0 +1,12 @@
+Growing a Jigsaw
+Copyright 2026 Iver Finne
+
+Original software and example model weights are offered under the Apache
+License, Version 2.0. See LICENSE. The manuscript, its figures and the
+original example artwork are offered under Creative Commons Attribution 4.0
+International (https://creativecommons.org/licenses/by/4.0/).
+
+The four letter studies are based on Archivo by the Archivo Project Authors,
+https://github.com/google/fonts/tree/main/ofl/archivo, under SIL OFL 1.1.
+This repository contains drawings and no font binaries. No training examples
+come from commercial jigsaw products. See the paper for design precedents.
