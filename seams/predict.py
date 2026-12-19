@@ -1,0 +1,59 @@
+"""CPU forward pass for the variable-size set model. No training runtime needed."""
+from pathlib import Path
+import numpy as np
+
+
+def _silu(x):
+    return x/(1.+np.exp(-np.clip(x, -40., 40.)))
+
+
+def _conv(x, layer, stride=1):
+    matrix, bias = layer
+    if matrix.shape[0] == x.shape[2]:
+        return x @ matrix+bias
+    a = np.pad(x, ((1, 1), (1, 1), (0, 0)))
+    view = np.lib.stride_tricks.sliding_window_view(a, (3, 3), (0, 1))[::stride, ::stride]
+    h, w = view.shape[:2]
+    features = np.ascontiguousarray(view.transpose(0, 1, 3, 4, 2)).reshape(h*w, -1)
+    return _silu((features @ matrix+bias).reshape(h, w, -1))
+
+
+def _skip(a, b):
+    return np.concatenate([a, b.repeat(2, 0).repeat(2, 1)], axis=2)
+
+
+class Field:
+    def __init__(self, path=None):
+        path = Path(path) if path else Path(__file__).with_name("field.npz")
+        with np.load(path, allow_pickle=False) as z:
+            if int(z["format"]) != 1:
+                raise ValueError("Unsupported field version")
+            self.blind = bool(z["blind"])
+            self.width = w = int(z["width"])
+            self.layers = []
+            for i, (n, out) in enumerate(((10, w), (w, w), (w, 2*w), (2*w, 2*w),
+                                          (2*w, 2*w), (3*w, w), (2*w, w), (w, 1))):
+                k = 1 if i == 7 else 3
+                a, b = z[f"w{i}"], z[f"b{i}"]
+                if a.shape != (out, n, k, k) or b.shape != (out,):
+                    raise ValueError("Wrong layer shape")
+                if not np.isfinite(a).all() or not np.isfinite(b).all():
+                    raise ValueError("Invalid parameter")
+                matrix = np.ascontiguousarray(a.transpose(2, 3, 1, 0)).reshape(-1, out)
+                self.layers.append((matrix, b))
+
+    def __call__(self, channels):
+        x = channels.transpose(1, 2, 0).astype(np.float32)/127.
+        if self.blind:
+            x[..., [3, 6]] = 0.
+        h, w = x.shape[:2]
+        if h % 4 or w % 4:
+            x = np.pad(x, ((0, -h % 4), (0, -w % 4), (0, 0)))
+        l = self.layers
+        a = _conv(x, l[0])
+        b = _conv(a, l[1], 2)
+        c = _conv(_conv(_conv(b, l[2], 2), l[3]), l[4])
+        d = _conv(_skip(b, c), l[5])
+        e = _conv(_skip(a, d), l[6])
+        y = .75*x[..., 0]+.48*np.tanh(_conv(e, l[7])[..., 0])
+        return y[:h, :w]
