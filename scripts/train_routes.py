@@ -16,6 +16,14 @@ from scripts.train_field import Packs, predict, measure
 class Setting:
     width: int = 12
     retention: float = 0.
+    two_sided: bool = False
+    fraction: float = .90
+    ink_margin: float = .012
+    temperature: float = .016
+    couple: float = .40
+    hinge: float = .30
+    cap: float = 4.
+    cool: bool = False
     flip: bool = False
     contact: str = "off"
     block: float = 0.
@@ -140,6 +148,30 @@ LOCKS = {
 VARIANTS.update(LOCKS)
 
 
+# Control both the source drawing and a recipient via a paired quota.
+BOTH = replace(BASE, prior=2, two_sided=True, weight=.57, retention=.30, steps=32,
+               target=.016, required=12, weights=(2., .20, .09, 2., .8, .10))
+DUAL = {
+    "both": BOTH,
+    "both-weak": replace(BOTH, retention=.12),
+    "both-firm": replace(BOTH, retention=.72),
+    "both-coupled": replace(BOTH, retention=.12, couple=.88),
+    "both-cold": replace(BOTH, temperature=.009, cool=True),
+    "both-warm": replace(BOTH, temperature=.025),
+    "both-stiff": replace(BOTH, weight=.9, required=13, retention=.50),
+    "both-strict": replace(BOTH, fraction=.95, ink_margin=.022),
+    "both-easy": replace(BOTH, fraction=.84, ink_margin=.0),
+    "both-tough": replace(BOTH, required=14, target=.03, hinge=.55),
+    "both-plain": replace(BOTH, couple=0., retention=0.),
+    "both-cost": replace(BOTH, couple=.6, cap=2.2, hinge=.60, flip=True),
+    "both-flip": replace(BOTH, flip=True, required=13, width=16),
+    "both-lock": replace(BOTH, block=.58, contact="group"),
+    "both-lock-firm": replace(BOTH, block=1.5, contact="group", smooth=5),
+}
+VARIANTS.update(DUAL)
+VARIANTS.update({"plain-"+k: replace(v, prior=1) for k, v in DUAL.items()})
+
+
 def train(args, train_set, dev, trial, seed):
     spec = VARIANTS[trial]
     torch.manual_seed(seed)
@@ -155,22 +187,24 @@ def train(args, train_set, dev, trial, seed):
     start = time.perf_counter()
     run = args.out/f"{trial}-{seed}"
     amp = (device.type == "cuda" and torch.cuda.is_bf16_supported() and not args.fp32)
-    rows = []
-    for step in range(1, args.steps+1):
-        ids = rng.integers(train_set.n, size=args.batch)
-        x, owner, sites = train_set.batch(ids)
-        if spec.flip:
-            from scripts.reciprocal import shift
-            x, owner, sites = shift(x, owner, sites, int(augment.integers(8)))
+    # Only the forward, backward and clipping operations are captured. AdamW
+    # and its scheduler run as usual, including one update per warmup batch.
+    use_graph = getattr(args, "graph", False)
+    graph = None
+    def backward(x, owner, sites, orientation, progress):
         scores = predict(net, x, amp=amp)
         vector = objectives(scores, x, owner, sites, "joint")
         loss = vector @ coeff
-        if spec.retention or spec.kind == "discount":
-            from scripts.reciprocal import costs
-            negative, positive, maps = costs(scores, x, owner, sites, spec, with_maps=True)
+        if spec.two_sided or spec.retention or spec.kind == "discount":
+            if spec.two_sided:
+                from scripts.two_sided import deficits
+                negative, positive, maps = deficits(scores, x, owner, sites, spec, progress)
+            else:
+                from scripts.reciprocal import costs
+                negative, positive, maps = costs(scores, x, owner, sites, spec, with_maps=True)
             if spec.block:
                 from scripts.blocking import movement
-                loss = loss + spec.block*movement(scores, maps, spec, direction.random())
+                loss = loss + spec.block*movement(scores, maps, spec, orientation)
             loss = loss + spec.weight*negative + spec.retention*positive
         elif spec.weight:
             route = route_objective(scores, x, owner, sites, operator=spec.operator,
@@ -180,6 +214,35 @@ def train(args, train_set, dev, trial, seed):
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(net.parameters(), 1.)
+
+    rows = []
+    for step in range(1, args.steps+1):
+        ids = rng.integers(train_set.n, size=args.batch)
+        x, owner, sites = train_set.batch(ids)
+        if spec.flip:
+            from scripts.reciprocal import shift
+            x, owner, sites = shift(x, owner, sites, int(augment.integers(8)))
+        offset = direction.random() if spec.block else 0.
+        if not use_graph or step <= 5:
+            backward(x, owner, sites, offset, step/args.steps)
+        else:
+            if graph is None:
+                # Keep the buffers, weights and gradient allocations alive for
+                # all replays. A re-capture for every new shape is avoided by
+                # using full batches and one static spatial shape.
+                X, O, S = (t.contiguous() for t in (x, owner, sites))
+                angle = torch.tensor(offset, device=device)
+                clock = torch.tensor(step/args.steps, device=device)
+                graph = torch.cuda.CUDAGraph()
+                with torch.cuda.graph(graph, stream=torch.cuda.current_stream(device)):
+                    backward(X, O, S, angle, clock)
+            else:
+                X.copy_(x)
+                O.copy_(owner)
+                S.copy_(sites)
+                angle.fill_(offset)
+                clock.fill_(step/args.steps)
+            graph.replay()
         opt.step()
         sched.step()
         if step in (1, args.steps) or step % args.report == 0:
@@ -193,7 +256,7 @@ def train(args, train_set, dev, trial, seed):
             if not np.isfinite(metrics["losses"]).all():
                 raise RuntimeError(f"Nonfinite result at update {step}")
             entry = dict(trial=trial, seed=seed, step=step, params=parameters,
-                         bf16=amp, seconds=round(time.perf_counter()-start, 3),
+                         bf16=amp, graph=use_graph, seconds=round(time.perf_counter()-start, 3),
                          certified=round(eligible/total, 5), accessible=accessible, **metrics)
             rows.append(entry)
             print(json.dumps(entry), flush=True)
@@ -218,7 +281,12 @@ def main():
     parser.add_argument("--side", type=int, default=3)
     parser.add_argument("--keep-steps", action="store_true")
     parser.add_argument("--fp32", action="store_true")
+    parser.add_argument("--graph", action="store_true", help="Replay fixed-shape CUDA training passes")
     args = parser.parse_args()
+    if args.graph and not args.device.startswith("cuda"):
+        parser.error("--graph requires a CUDA device")
+    if min(args.steps, args.report, args.batch) < 1:
+        parser.error("--steps, --report and --batch must be positive")
     args.out.mkdir(exist_ok=True, parents=True)
     torch.set_num_threads(2)
     if len({VARIANTS[t].prior for t in args.trials}) != 1:
@@ -228,7 +296,17 @@ def main():
     dev = Packs(args.root/f"valid-{args.side}", args.device, prior)
     for seed in args.seeds:
         for trial in args.trials:
-            train(args, train_set, dev, trial, seed)
+            if not args.graph:
+                train(args, train_set, dev, trial, seed)
+                continue
+            # Warmup must happen on a non-default stream, too.
+            stream = torch.cuda.Stream(device=args.device)
+            default = torch.cuda.current_stream(args.device)
+            stream.wait_stream(default)
+            with torch.cuda.stream(stream):
+                train(args, train_set, dev, trial, seed)
+            default.wait_stream(stream)
+            torch.cuda.empty_cache()
 
 
 if __name__ == "__main__":
