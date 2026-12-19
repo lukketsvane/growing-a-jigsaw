@@ -12,6 +12,13 @@ def expand(x, basis):
     gap = np.column_stack([x[:, 14]-.65, x[:, 17]-.65, 3.625-x[:, 19],
                            x[:, 16]+.06, x[:, 16], .025-x[:, 15]])
     band = np.array([.025, .025, .25, .003, .003, .12], np.float32)
+    if basis == 2:
+        # Keep the two overlap estimates, but aggregate the other alarms
+        # across both sides. Retain the same soft threshold bands.
+        x = x[:, [0, 7, 14, 15, 16, 17, 18, 19, 20, 33, 40, 41, 43]]
+    if basis == 3:
+        # A compact adherence model using raster evidence alone.
+        x = x[:, [0, 7, 14, 15, 16, 17, 18, 19]]
     return np.column_stack((x, np.tanh(gap/band), np.tanh(gap/(4*band)),
                             np.clip(x[:, 16]/.06, -1., 0.)))
 

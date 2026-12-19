@@ -28,6 +28,15 @@ TRIALS = {
     "small-rank": (2, (24,), 1, .35),
     "correct-rank": (2, (48, 48), 1, .35),
     "wide-rank": (2, (96, 64, 32), 1, .35),
+    # Second round. Smaller heads and fewer input features.
+    "micro": (2, (8,), 3, 0.),
+    "sketch": (2, (20,), 3, 0.),
+    "sketch-deep": (2, (24, 16), 3, 0.),
+    "compact": (2, (16,), 2, 0.),
+    "compact-deep": (2, (24, 16), 2, 0.),
+    "compact-wide": (2, (48, 32), 2, 0.),
+    "short": (2, (24, 16), 1, 0.),
+    "narrow": (2, (16, 16), 1, 0.),
 }
 
 
