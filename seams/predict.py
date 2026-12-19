@@ -26,12 +26,13 @@ class Field:
     def __init__(self, path=None):
         path = Path(path) if path else Path(__file__).with_name("field.npz")
         with np.load(path, allow_pickle=False) as z:
-            if int(z["format"]) != 1:
+            if int(z["format"]) not in (1, 2):
                 raise ValueError("Unsupported field version")
+            self.prior = int(z["format"]) == 2
             self.blind = bool(z["blind"])
             self.width = w = int(z["width"])
             self.layers = []
-            for i, (n, out) in enumerate(((10, w), (w, w), (w, 2*w), (2*w, 2*w),
+            for i, (n, out) in enumerate(((12 if self.prior else 10, w), (w, w), (w, 2*w), (2*w, 2*w),
                                           (2*w, 2*w), (3*w, w), (2*w, w), (w, 1))):
                 k = 1 if i == 7 else 3
                 a, b = z[f"w{i}"], z[f"b{i}"]
@@ -55,5 +56,5 @@ class Field:
         c = _conv(_conv(_conv(b, l[2], 2), l[3]), l[4])
         d = _conv(_skip(b, c), l[5])
         e = _conv(_skip(a, d), l[6])
-        y = .75*x[..., 0]+.48*np.tanh(_conv(e, l[7])[..., 0])
+        y = .75*x[..., 10 if self.prior else 0]+.48*np.tanh(_conv(e, l[7])[..., 0])
         return y[:h, :w]

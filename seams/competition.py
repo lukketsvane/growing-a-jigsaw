@@ -10,8 +10,13 @@ from .trace import main_components, trace
 from .predict import Field
 
 
-def bids(panel, model):
+def bids(panel, model, layout=None):
     """High score wins. Analytical rules share the same scale and projection."""
+    if getattr(model, "prior", False):
+        from .bridges import plan
+        for i, prior in enumerate(plan(layout, panel)):
+            yield model(np.concatenate([panel.channels(i), prior]))
+        return
     if isinstance(model, str):
         rule, _, arg = model.partition("/")
         strength = float(arg or 1.)
@@ -103,5 +108,5 @@ def draw(layout, model=None, anchors=(), panel=None, factor=3, neck=1.84, smooth
         model = Field()
     if panel is None:
         panel = Atlas(layout)
-    x = contest(layout, panel, bids(panel, model), anchors, factor)
+    x = contest(layout, panel, bids(panel, model, layout), anchors, factor)
     return project(layout, *x, anchors=anchors, neck=neck, smooth=smooth)

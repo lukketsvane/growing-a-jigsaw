@@ -16,6 +16,7 @@ from scripts.train_field import Packs, predict, measure
 class Setting:
     width: int = 12
     blind: bool = False
+    prior: bool = False
     operator: str = "path"
     kind: str = "soft"
     weight: float = .22
@@ -44,6 +45,19 @@ VARIANTS = {
     "margin": replace(BASE, target=.085),
     "route-only": replace(BASE, weights=(2., .20, 0., 3., 1., .16)),
     "joint-control": replace(BASE, weight=0.),
+    "bid": replace(BASE, prior=True),
+    "bid-fit": replace(BASE, prior=True, weight=0., weights=(2., .20, 0., 3., 1., .16)),
+    "bid-free": replace(BASE, prior=True, weight=0., weights=(2., .20, .30, 3., 1., .16)),
+    "bid-local": replace(BASE, prior=True, operator="local"),
+    "bid-point": replace(BASE, prior=True, operator="point"),
+    "bid-strong": replace(BASE, prior=True, weight=.48),
+    "bid-light": replace(BASE, prior=True, weight=.10),
+    "bid-wide": replace(BASE, prior=True, width=24),
+    "bid-all": replace(BASE, prior=True, required=15),
+    "bid-pure": replace(BASE, prior=True, weights=(2., .20, 0., 3., 1., .16)),
+    "bid-balance": replace(BASE, prior=True, weights=(3., .29, .20, 1., .3, .075), weight=.46),
+    "bid-full": replace(BASE, prior=True, weights=(3., .29, .20, 1., .3, .075), weight=.75,
+                        width=16, required=15),
 }
 
 
@@ -52,7 +66,7 @@ def train(args, train_set, dev, trial, seed):
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     device = train_set.x.device
-    net = ScoreNet(spec.width, spec.blind).to(device=device, memory_format=torch.channels_last)
+    net = ScoreNet(spec.width, spec.blind, spec.prior).to(device=device, memory_format=torch.channels_last)
     parameters = sum(p.numel() for p in net.parameters())
     coeff = torch.tensor(spec.weights, device=device)
     opt = torch.optim.AdamW(net.parameters(), lr=.0025, weight_decay=.003)
@@ -116,8 +130,11 @@ def main():
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
     torch.set_num_threads(2)
-    train_set = Packs(args.root/f"train-{args.side}", args.device)
-    dev = Packs(args.root/f"valid-{args.side}", args.device)
+    if len({VARIANTS[t].prior for t in args.trials}) != 1:
+        parser.error("Use separate runs for models with and without bridge inputs")
+    prior = VARIANTS[args.trials[0]].prior
+    train_set = Packs(args.root/f"train-{args.side}", args.device, prior)
+    dev = Packs(args.root/f"valid-{args.side}", args.device, prior)
     for seed in args.seeds:
         for trial in args.trials:
             train(args, train_set, dev, trial, seed)

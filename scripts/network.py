@@ -14,12 +14,13 @@ def conv(a, b, stride=1):
 
 
 class ScoreNet(nn.Module):
-    def __init__(self, width=12, blind=False):
+    def __init__(self, width=12, blind=False, prior=False):
         super().__init__()
         w = width
         self.width = w
         self.blind = blind
-        self.local = conv(10, w)
+        self.prior = prior
+        self.local = conv(12 if prior else 10, w)
         self.halfway = conv(w, w, 2)
         self.context = nn.Sequential(conv(w, 2*w, 2), conv(2*w, 2*w), conv(2*w, 2*w))
         self.mix = conv(3*w, w)
@@ -37,12 +38,14 @@ class ScoreNet(nn.Module):
         c = self.context(b)
         d = self.mix(torch.cat([b, F.interpolate(c, scale_factor=2)], 1))
         e = self.fine(torch.cat([a, F.interpolate(d, scale_factor=2)], 1))
-        return .75*x[:, 0] + .48*self.residual(e).squeeze(1).tanh()
+        return .75*x[:, 10 if self.prior else 0] + .48*self.residual(e).squeeze(1).tanh()
 
 
 def export(net, path):
     layers = [m for m in net.modules() if isinstance(m, nn.Conv2d)]
     data = {"format": 1, "blind": int(net.blind), "width": net.width}
+    if net.prior:
+        data["format"] = 2
     for i, layer in enumerate(layers):
         data[f"w{i}"] = layer.weight.detach().cpu().numpy()
         data[f"b{i}"] = layer.bias.detach().cpu().numpy()
@@ -51,7 +54,7 @@ def export(net, path):
 
 def from_numpy(path):
     with np.load(path, allow_pickle=False) as z:
-        net = ScoreNet(int(z["width"]), bool(z["blind"]))
+        net = ScoreNet(int(z["width"]), bool(z["blind"]), int(z["format"]) == 2)
         layers = [m for m in net.modules() if isinstance(m, nn.Conv2d)]
         with torch.no_grad():
             for i, layer in enumerate(layers):
