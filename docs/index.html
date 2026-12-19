@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Draw one shape or several and grow them into a jigsaw. Read the method, download the model or save your own pattern as an SVG.">
+  <title>Growing a jigsaw — Iver Finne</title>
+  <link rel="icon" type="image/svg+xml" href="assets/figure.svg">
+  <link rel="preload" href="fonts/CrimsonPro-Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/figure-grown-9.json" as="fetch" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <svg aria-hidden="true" width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol viewBox="0 0 24 24" id="paper"><path d="M4 1.8h9.5L20 8.3V22H4zM13 2v7h7M7.5 13h9M7.5 17h9"/></symbol>
+      <symbol viewBox="0 0 24 24" id="git"><path fill="currentColor" stroke="none" d="M12 1C5.9 1 1 6 1 12a11 11 0 0 0 7.5 10.4c.55.1.75-.25.75-.55v-2.1c-3.05.7-3.7-1.3-3.7-1.3-.5-1.3-1.2-1.6-1.2-1.6-1.05-.7.1-.7.1-.7 1.1.1 1.7 1.2 1.7 1.2 1 1.65 2.6 1.2 3.2.9.1-.7.4-1.2.75-1.45-2.45-.25-5-1.2-5-5.45 0-1.2.45-2.15 1.15-2.95-.1-.3-.5-1.45.1-2.95 0 0 .95-.3 3.1 1.15 1.7-.5 3.6-.5 5.4 0 2.1-1.45 3.05-1.15 3.05-1.15.6 1.5.2 2.65.1 2.95a4.2 4.2 0 0 1 1.15 2.95c0 4.25-2.6 5.2-5 5.45.4.35.75 1 .75 2v3c0 .3.2.65.8.55A11 11 0 0 0 23 12c0-6-4.9-11-11-11z"/></symbol>
+      <symbol viewBox="0 0 24 24" id="down"><path d="M2 19v3h20v-3M12 2v15m-6-6 6 6 6-6"/></symbol>
+      <symbol viewBox="0 0 24 24" id="up"><path d="M2 17v4h20v-4M12 3v14m-6-8 6-6 6 6"/></symbol>
+      <symbol viewBox="0 0 24 24" id="back"><path d="M7 3 2 8l5 5m-4-5h12a6 6 0 0 1 0 12h-3"/></symbol>
+      <symbol viewBox="0 0 24 24" id="bin"><path d="M2.5 5h19M9 5V2h6v3m4 0-.8 16.5H5.8L5 5m5 4v9m4-9v9"/></symbol>
+      <symbol viewBox="0 0 24 24" id="pencil"><path d="M2 22l1-5L18 2a2 2 0 0 1 2.8 0L22 3.2A2 2 0 0 1 22 6L7 21zM15 5l4 4"/></symbol>
+      <symbol viewBox="0 0 24 24" id="rubber"><path d="m3 13 10-10a4 4 0 0 1 5.5 0L21 5.5a4 4 0 0 1 0 5.5L11 21a4 4 0 0 1-5.5 0L3 18.5A4 4 0 0 1 3 13ZM7 9l8 8"/></symbol>
+      <symbol viewBox="0 0 24 24" id="chevron"><path d="m4 8.5 8 8 8-8"/></symbol>
+      <symbol viewBox="0 0 24 24" id="turn"><path d="M2.5 11a9.7 9.7 0 0 1 17-5.3L22 8m0-5v5h-5m4.5 5a9.7 9.7 0 0 1-17 5.3L2 16m0 5v-5h5"/></symbol>
+      <symbol viewBox="0 0 24 24" id="copy"><path d="M7 7h15v15H7ZM17 4V2H2v15h2"/></symbol>
+    </defs>
+  </svg>
+  <main>
+    <header>
+      <h1>Growing a jigsaw</h1>
+      <p class="author">Iver Finne</p>
+      <nav aria-label="Research">
+        <a href="https://github.com/lukketsvane/growing-a-jigsaw/blob/main/FIELD.md" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#paper"/></svg>Method</a>
+        <a href="https://github.com/lukketsvane/growing-a-jigsaw" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#git"/></svg>GitHub</a>
+        <a href="https://github.com/lukketsvane/growing-a-jigsaw/blob/main/weights/README.md" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#down"/></svg>Weights</a>
+      </nav>
+      <p class="invitation">Draw a shape and watch it grow into a puzzle.</p>
+    </header>
+    <noscript>Turn on JavaScript to draw, or use the Python package on GitHub.</noscript>
+    <section class="demo" aria-label="Make a jigsaw">
+      <div class="left">
+        <div class="toolbar">
+          <h2>Draw</h2>
+          <button type="button" id="undo" aria-disabled="true" title="Undo the last change (Ctrl or Cmd + Z)">
+            <svg aria-hidden="true"><use href="#back"/></svg>Undo
+          </button>
+          <button type="button" id="clear" title="Start on a blank page"><svg aria-hidden="true"><use href="#bin"/></svg>Clear</button>
+          <button type="button" id="add" title="Import one or more SVG or PNG files"><svg aria-hidden="true"><use href="#up"/></svg>Import</button>
+          <input id="files" type="file" accept=".svg,.png,image/png,image/svg+xml" multiple hidden>
+        </div>
+        <div id="pad" class="square">
+          <canvas width="1024" height="1024" id="ink" aria-label="Drawing area" aria-describedby="hint" tabindex="0"></canvas>
+          <div class="cursor" aria-hidden="true" hidden></div>
+          <span id="blank" hidden>Draw one shape or several</span>
+        </div>
+        <p id="hint" class="sr">Draw to replace the example. Separate marks grow into different pieces. Use Import or choose a sample for a keyboard alternative.</p>
+        <div class="tools">
+          <div class="pen-tools" role="group" aria-label="Drawing tools">
+            <button type="button" id="pen" aria-label="Pen" title="Pen (B)" aria-pressed="true"><svg aria-hidden="true"><use href="#pencil"/></svg></button>
+            <button type="button" id="erase" aria-label="Eraser" title="Eraser (E)" aria-pressed="false"><svg aria-hidden="true"><use href="#rubber"/></svg></button>
+            <span class="dot" aria-hidden="true"></span>
+            <input id="size" type="range" min="6" max="170" value="60" aria-label="Stroke width" title="Stroke width">
+          </div>
+          <div class="samples" role="group" aria-label="Examples">
+            <button type="button" data-preset="figure" aria-pressed="true" aria-label="Raised arms" title="Raised arms"><img src="assets/figure.svg" alt="" draggable="false"></button>
+            <button type="button" data-preset="boat" aria-pressed="false" aria-label="Boat" title="Boat"><img src="assets/boat.svg" alt="" draggable="false"></button>
+            <button type="button" data-preset="animal" aria-pressed="false" aria-label="Animal" title="Animal"><img src="assets/animal.svg" alt="" draggable="false"></button>
+          </div>
+        </div>
+      </div>
+      <div class="right">
+        <div class="toolbar">
+          <h2>Puzzle</h2>
+          <label class="show"><input type="checkbox" id="seeds">Show seeds</label>
+          <button type="button" id="save" title="Download the shared cut paths as SVG" disabled><svg aria-hidden="true"><use href="#down"/></svg>SVG</button>
+        </div>
+        <div id="canvas" class="square" aria-busy="true">
+          <svg id="board" viewBox="0 0 180 180" role="img" aria-label="Jigsaw preview"></svg>
+        </div>
+        <div class="tools settings">
+          <div class="picker">
+            <button type="button" id="pieces" aria-expanded="false" aria-controls="picker"><span>36 pieces</span><svg aria-hidden="true"><use href="#chevron"/></svg></button>
+            <div id="picker" hidden>
+              <label for="number">Pieces</label>
+              <input type="number" step="1" min="4" max="100" value="36" id="number" inputmode="numeric">
+              <input id="count" type="range" step="1" min="4" max="100" value="36" aria-label="Choose from 4 to 100 pieces">
+            </div>
+          </div>
+          <label class="pattern">
+            <select id="pattern" aria-label="Pattern"><option value="grown">Grown</option><option value="tabs">Tabs</option></select>
+            <svg aria-hidden="true"><use href="#chevron"/></svg>
+          </label>
+          <button type="button" id="generate"><svg aria-hidden="true"><use href="#turn"/></svg><span>Grow</span></button>
+        </div>
+      </div>
+      <p class="status" id="feedback" role="status" aria-live="polite"></p>
+    </section>
+    <article>
+      <h2>Abstract</h2>
+      <p>What keeps the space between a figure’s legs open when the pieces grow? We train a network to give that space to one neighbouring piece. It must reach the gap through a connected strip of its own material. No finished puzzles are needed for training.</p>
+      <figure>
+        <img src="assets/transfer.svg" loading="lazy" alt="The raised-arm figure is placed with two other figures. The highlighted neighbour grows into the recess between its legs." width="1200" height="252">
+        <div class="captions" aria-hidden="true"><i>Silhouette</i><i>Placement</i><i>Neighbour</i><i>Shared edges</i></div>
+        <figcaption><i>Figure 1.</i> The blue piece grows into the space between the legs.</figcaption>
+      </figure>
+      <h2>What counts as a gap?</h2>
+      <p>We measure the final vector outlines after smoothing. A gap counts when one neighbour fills at least three quarters of its area.</p>
+      <div id="results"></div>
+      <details class="notes">
+        <summary>About your drawing</summary>
+        <p>Sketch one or more silhouettes, or import dark shapes on white or transparency. Separate marks become separate motifs. Holes fill in. Use <em>Show seeds</em> to compare the original contours. The blue pieces follow the drawing most closely. Tabs add rounded joints where both sides have room.</p>
+        <p>Your files stay in this browser. The first new pattern downloads the geometry tools. For a different board outline, dimensions or more pieces, use the <a href="https://github.com/lukketsvane/growing-a-jigsaw#make-a-puzzle">Python version</a>.</p>
+        <p id="measure"></p>
+        <p class="credits">The three starting drawings adapt earlier PetroNet masks. The figure and boat are after Sven-Gunnar Broström and Kenneth Ihrestam, Stiftelsen för dokumentation av Bohusläns hällristningar. The animal is after Johannes Bøe, Universitetet i Bergen. We smoothed the outer contours and filled the holes. <a href="https://shfa.dh.gu.se/image/127605">Figure</a>, <a href="https://shfa.dh.gu.se/image/127610">boat</a> and <a href="https://shfa.dh.gu.se/image/134420">animal</a> via SHFA, University of Gothenburg, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+      </details>
+      <footer>
+        <h2>Cite</h2>
+        <button id="cite" type="button"><svg aria-hidden="true"><use href="#copy"/></svg><span>Copy BibTeX</span></button>
+      </footer>
+      <pre id="citation" hidden></pre>
+    </article>
+  </main>
+</body>
+</html>
