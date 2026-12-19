@@ -17,6 +17,13 @@ class Setting:
     width: int = 12
     retention: float = 0.
     flip: bool = False
+    contact: str = "off"
+    block: float = 0.
+    cut: float = 1.65
+    ratio: float = .50
+    smooth: int = 3
+    bearings: int = 4
+    softness: float = .021
     blind: bool = False
     prior: int = 0
     operator: str = "path"
@@ -62,7 +69,7 @@ VARIANTS = {
                      kind="share", weights=(3., .30, .11, 1., 1., .08)),
     "quarter": replace(BASE, prior=True, weight=.70, steps=28, target=.028, required=14,
                        width=16, weights=(2., .20, .06, 1., 1.8, .07)),
-    "wide-guard": replace(BASE, prior=True, weight=.44, 
+    "wide-guard": replace(BASE, prior=True, weight=.44,
                           operator="thick", width=16, weights=(3., .30, .12, 1., 1.8, .08)),
     "bid": replace(BASE, prior=True),
     "bid-fit": replace(BASE, prior=True, weight=0., weights=(2., .20, 0., 3., 1., .16)),
@@ -113,11 +120,32 @@ VARIANTS.update(PAIRS)
 VARIANTS.update({"geo-"+k: replace(v, prior=2) for k, v in PAIRS.items()})
 
 
+# A second graph on the pieces themselves. Other than this added loss all
+# of these paired comparisons share the same prior and rooted objective.
+LOCK = replace(PAIR, retention=.20, contact="group", block=.66)
+LOCKS = {
+    "lock-control": replace(LOCK, block=0.),
+    "lock": LOCK,
+    "lock-light": replace(LOCK, block=.28),
+    "lock-strong": replace(LOCK, block=1.38),
+    "lock-local": replace(LOCK, contact="local"),
+    "lock-root": replace(LOCK, contact="support"),
+    "lock-root-strong": replace(LOCK, contact="support", block=1.35),
+    "lock-wide": replace(LOCK, smooth=5, block=1.6),
+    "lock-hold": replace(LOCK, cut=2.8, block=1.9),
+    "lock-dense": replace(LOCK, bearings=7, ratio=.57, block=1.3, cut=1.80),
+    "lock-fine": replace(LOCK, softness=.012, block=1.1, smooth=5),
+    "lock-firm": replace(LOCK, weight=1.45, block=1.24, ratio=.62, cut=1.16),
+}
+VARIANTS.update(LOCKS)
+
+
 def train(args, train_set, dev, trial, seed):
     spec = VARIANTS[trial]
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     augment = np.random.default_rng(seed+6612)
+    direction = np.random.default_rng(seed+7719)
     device = train_set.x.device
     net = ScoreNet(spec.width, spec.blind, spec.prior).to(device=device, memory_format=torch.channels_last)
     parameters = sum(p.numel() for p in net.parameters())
@@ -139,7 +167,10 @@ def train(args, train_set, dev, trial, seed):
         loss = vector @ coeff
         if spec.retention or spec.kind == "discount":
             from scripts.reciprocal import costs
-            negative, positive = costs(scores, x, owner, sites, spec)
+            negative, positive, maps = costs(scores, x, owner, sites, spec, with_maps=True)
+            if spec.block:
+                from scripts.blocking import movement
+                loss = loss + spec.block*movement(scores, maps, spec, direction.random())
             loss = loss + spec.weight*negative + spec.retention*positive
         elif spec.weight:
             route = route_objective(scores, x, owner, sites, operator=spec.operator,

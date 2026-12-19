@@ -29,7 +29,7 @@ def shift(x, owners, sites, transform):
     return x, owners, v*n+u
 
 
-def costs(scores, x, owners, sites, spec):
+def costs(scores, x, owners, sites, spec, with_maps=False):
     # The source and receiver share one graph and one budget.
     large = x[:, :, 9, :1, :1] > .625
     raw = connected(scores, x[:, :, 0], large, spec.steps, spec.operator)
@@ -70,4 +70,4 @@ def costs(scores, x, owners, sites, spec):
         retain = .2*avg+mean_over_ink(distance.clamp(max=3.))
     else:
         retain = .24*avg+4.*fail.square()
-    return serve, retain.mean()
+    return (serve, retain.mean(), raw) if with_maps else (serve, retain.mean())
