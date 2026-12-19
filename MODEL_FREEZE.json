@@ -1,0 +1,20 @@
+{
+  "trial": "compact-deep",
+  "parameters": 1099,
+  "seed": 271,
+  "development_mean": 0.6473371233333334,
+  "largest_development_mean": 0.6475723566666667,
+  "within": 0.0005,
+  "scored_runs": 60,
+  "inference": "seams/ranker.npz",
+  "numpy": "1.26.4",
+  "torch": "2.14.1+cu126",
+  "sha256": {
+    "seams/ranker.npz": "064a98a7f245d14394d172dbccc9c64cf9a519a411d73151531019b25c5cf580",
+    "data/train.npz": "03518dcd01312df1ae271da479c027cc15d7331b3b205eb5ba3312ee254a7e2e",
+    "data/pilot.npz": "bf5d5e4320c1c99643a0e1b3f8a70c7fe91cd9d89d68b5202d1d5d7410a1ed36",
+    "results/trials.tsv": "93dc567b5e42d1399b26f2e6f122c38b50f14295f4465ec2e5085cd147b47369",
+    "PROTOCOL.md": "8fe22f82c989ff0e06b1694002ac5f36f8e7c4501095a446c3b645dafc20417c",
+    "scripts/train.py": "245db5aec7f1293c0701cfde6b3891a333dcd7374065fda4054d2f3810e7ab4d"
+  }
+}
