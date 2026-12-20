@@ -117,3 +117,55 @@ def support(capacity, source, large=False, steps=32):
 def grid_fields(scores, source, large=False, steps=32):
     """Independent CPU implementation of the batched lattice operator."""
     return support(score_margins(scores), source, large, steps)
+
+
+def disk_support(capacity, source, radius, steps=32, tip=2):
+    """Reference disk paths on a rectangular lattice, without PyTorch.
+
+    A node u is centred between pixels at 2u and 2u+1 in both axes.
+    Each offset induces a partial bijection between nodes and pixels.
+    Use the same bijections in reverse to expand the reached nodes.
+    """
+    from scipy.ndimage import maximum_filter
+
+    c = np.asarray(capacity, dtype=np.float64)
+    s = np.asarray(source)
+    if c.ndim != 3 or c.shape != s.shape or steps < 0 or tip < 0:
+        raise ValueError("Invalid source or propagation depth")
+    k, h, w = c.shape
+    if h % 2 or w % 2 or not (np.sqrt(0.5) <= radius < np.sqrt(12.5)):
+        raise ValueError("The footprint needs an even grid and a supported radius")
+    cap = np.full((k, h // 2, w // 2), np.inf)
+    views = []
+
+    def axis(t, n):
+        a = max(0, (-t + 1) // 2)
+        b = min(n // 2, (n - t + 1) // 2)
+        return slice(a, b), slice(2 * a + t, 2 * b + t, 2)
+
+    for y in range(-2, 4):
+        for x in range(-2, 4):
+            if (x - 0.5) ** 2 + (y - 0.5) ** 2 > radius**2:
+                continue
+            v, j = axis(y, h)
+            u, i = axis(x, w)
+            node = np.s_[:, v, u]
+            pixel = np.s_[:, j, i]
+            views.append((node, pixel))
+            cap[node] = np.minimum(cap[node], c[pixel])
+    score = s.reshape(k, h // 2, 2, w // 2, 2).mean((2, 4))
+    root = score.reshape(k, -1).argmax(1)
+    route = np.full_like(cap, -np.inf)
+    start = (np.arange(k), root // (w // 2), root % (w // 2))
+    route[start] = cap[start]
+    for _ in range(steps):
+        new = np.minimum(cap, maximum_filter(route, size=(1, 3, 3), mode="nearest"))
+        if np.array_equal(new, route):
+            break
+        route = new
+    out = np.full_like(c, -np.inf)
+    for node, pixel in views:
+        out[pixel] = np.maximum(out[pixel], route[node])
+    for _ in range(tip):
+        out = np.minimum(c, maximum_filter(out, size=(1, 3, 3), mode="nearest"))
+    return out

@@ -98,7 +98,13 @@ def export(net, path):
 
 def from_numpy(path):
     with np.load(path, allow_pickle=False) as z:
-        if int(z["format"]) == 4:
+        if int(z["format"]) == 5:
+            from scripts.confluence import Confluence
+
+            net = Confluence(
+                **{key: z[key].item() for key in ("width", "prior", "mode", "horizon", "toll")}
+            )
+        elif int(z["format"]) == 4:
             from scripts.exchange import Exchange
 
             net = Exchange(

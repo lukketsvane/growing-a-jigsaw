@@ -55,7 +55,7 @@ def vector(board):
     return ink, shares, own, after, sound
 
 
-def diagnostics(layout, model, obs=None):
+def diagnostics(layout, model, obs=None, disk=None, extra=0.28, tip=2):
     if not layout.openings:
         return []
     panel = Atlas(layout)
@@ -66,13 +66,25 @@ def diagnostics(layout, model, obs=None):
     fields = list(bids(panel, model, layout))
     z, source = raster(panel, fields)
     large = panel.channels(0)[9, 0, 0] / 127.0 > 0.625
+    if disk:
+        from scripts.certificate import disk_support
+
+        guard = float(np.clip(panel.channels(0)[9, 0, 0] / 127.0 * 3.2 * disk + extra, 1.59, 3.4))
+
+        def evaluate(m):
+            return disk_support(m, source, guard, tip=tip)
+    else:
+
+        def evaluate(m):
+            return support(m, source, large)
+
     raw = score_margins(z)
-    routed = support(raw, source, large)
-    distances = support(clearance(z, panel.step[::-1]), source, large)
+    routed = evaluate(raw)
+    distances = evaluate(clearance(z, panel.step[::-1]))
     point_i, point_d, point = measure(raw, *areas)
     route_i, route_d, route = measure(routed, *areas)
     radius = measure(distances, *areas)[2]
-    attacked = support(raw > 0.0, source, large)
+    attacked = evaluate(raw > 0.0)
     test = measure(attacked, *areas)[2]
     if not np.all((route > 0) == (test > 0)) or not np.all((route > 0) == (radius > 0)):
         raise ArithmeticError("Disagreement on the sign of a support measure")
@@ -92,7 +104,7 @@ def diagnostics(layout, model, obs=None):
                 source=i,
                 recipient=d,
                 pitch=panel.pitch,
-                width_px=(6 if large else 4),
+                width_px=(2 * guard if disk else 6 if large else 4),
                 wall_mm=wall[k],
                 clipped=windows[k].area / total[k],
                 area_mm2=total[k],
@@ -128,6 +140,9 @@ def main():
     parser.add_argument("--model", nargs="+", default=["default="])
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--disk", type=float)
+    parser.add_argument("--extra", type=float, default=0.28)
+    parser.add_argument("--tip", type=int, default=2)
     args = parser.parse_args()
     cv2.setNumThreads(1)
     rules = {s.split("=", 1)[0]: Field(s.split("=", 1)[1] or None) for s in args.model}
@@ -147,7 +162,7 @@ def main():
             obs = marks(layout, Atlas(layout).shape[0])
             for name, m in rules.items():
                 try:
-                    rows = diagnostics(layout, m, obs)
+                    rows = diagnostics(layout, m, obs, args.disk, args.extra, args.tip)
                 except (ValueError, sh.errors.GEOSException) as e:
                     # Do not silently drop any opening on an export failure.
                     print("failure", name, path.stem, str(e), flush=True)

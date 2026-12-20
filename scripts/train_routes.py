@@ -18,6 +18,14 @@ from scripts.train_field import Packs, measure, predict
 @dataclass(frozen=True)
 class Setting:
     width: int = 12
+    confluence: bool = False
+    toll: float = 0.004
+    replay: float = 0.0
+    trace: float = 0.0
+    halo: int = 1
+    distill: float = 0.028
+    copy: int = 0
+    fade: bool = False
     retention: float = 0.0
     rounds: int = 0
     mode: int = 1
@@ -404,6 +412,133 @@ DISKS = {
 VARIANTS.update(DISKS)
 
 
+TUTOR = replace(RISK, replay=0.075, trace=0.11)
+TUTORS = {
+    "edit": TUTOR,
+    "copy": replace(TUTOR, copy=1),
+    "edit-only": replace(TUTOR, trace=0.0, halo=0, replay=0.073),
+    "edit-centre": replace(TUTOR, halo=0, replay=0.116),
+    "edit-broad": replace(TUTOR, halo=3, replay=0.14),
+    "edit-light": replace(TUTOR, replay=0.022, trace=0.058),
+    "edit-pure": replace(TUTOR, support="", weight=0.0, trace=0.75, replay=0.10),
+    "edit-fade": replace(TUTOR, fade=True, replay=0.25, trace=0.32),
+    "edit-guide": replace(TUTOR, replay=0.0, trace=0.33),
+    "edit-both": replace(BOTH, replay=0.055, trace=0.15),
+    "edit-flat": replace(AREA_RUNS["area-plain"], replay=0.065, trace=0.13),
+    "edit-deep": replace(TUTOR, width=16),
+}
+VARIANTS.update(TUTORS)
+
+
+# The final tip can be narrower than the material joining it to its root.
+# Vary the two scales independently, keeping network size and the pitch fixed.
+ARM = replace(DISK, tip=2)
+ARM_RUNS = {
+    "arm-short": replace(ARM, tip=1),
+    "arm": ARM,
+    "arm-three": replace(ARM, tip=3),
+    "arm-four": replace(ARM, tip=4),
+    "arm-thin": replace(ARM, disk=0.95, extra=0.14),
+    "arm-thick": replace(ARM, disk=1.20, extra=0.40),
+    "arm-wide": replace(ARM, width=16),
+    "arm-deep": replace(ARM, width=24),
+    "arm-clean": replace(ARM, weight=0.0),
+    "arm-point": replace(ARM, weight=0.0, disk=0.0, support="point", operator="point"),
+    "arm-paired": replace(ARM, weight=0.08, couple=0.11),
+    "arm-pressure": replace(ARM, weight=0.42, hinge=0.18),
+    "arm-knuckle": replace(ARM, weight=0.14, hinge=0.15, gap_weight=0.94, ink_weight=0.30),
+    "arm-tight": replace(ARM, gap_band=0.045, ink_band=0.03, temperature=0.008),
+    "arm-loose": replace(ARM, gap_band=0.10, ink_band=0.05, fraction=0.865),
+    "arm-offset": replace(ARM, spread=0.55),
+    "arm-replay": replace(ARM, replay=0.06, trace=0.11),
+    "arm-return": replace(ARM, rounds=2),
+}
+VARIANTS.update(ARM_RUNS)
+SPINES = {
+    "spine": replace(SPECTRUM, disk=1.10, tip=2),
+    "spine-loose": replace(SPECTRA["sweep-free"], disk=1.10, tip=2),
+    "spine-pair": replace(SPECTRUM, disk=1.10, tip=2, couple=0.0, weight=0.14),
+    "spine-aux": replace(SPECTRUM, disk=1.10, tip=2, weight=0.0),
+    "spine-plain": replace(SPECTRUM, disk=1.10, tip=2, couple=0.0, hinge=0.0),
+    "spine-lean": replace(SPECTRUM, disk=1.10, tip=2, hinge=0.17),
+    "spine-point": replace(SPECTRUM, weight=0.0, operator="point", support="point"),
+}
+VARIANTS.update(SPINES)
+
+
+FLOW = replace(ARM, confluence=True)
+FLOWS = {
+    "flood": FLOW,
+    "flood-local": replace(FLOW, mode=0),
+    "flood-one": replace(FLOW, mode=2),
+    "flood-separate": replace(FLOW, mode=3),
+    "flood-thin": replace(FLOW, mode=4),
+    "flood-reverse": replace(FLOW, mode=5),
+    "flood-short": replace(FLOW, horizon=10),
+    "flood-long": replace(FLOW, horizon=30),
+    "flood-free": replace(FLOW, toll=0.0),
+    "flood-price": replace(FLOW, toll=0.010),
+    "flood-wide": replace(FLOW, width=16),
+    "flood-clean": replace(FLOW, weight=0.0),
+    "flood-plain": replace(FLOW, risk=False, weight=0.0, support=""),
+    "flood-point": replace(FLOW, disk=0.0, weight=0.0, support="point", operator="point"),
+    "flood-rank": replace(SPINES["spine"], confluence=True),
+    "flood-narrow": replace(FLOW, width=8),
+    "flood-bare": replace(FLOW, prior=0),
+    "flood-bridge": replace(FLOW, prior=1),
+}
+VARIANTS.update(FLOWS)
+
+
+def point_control(setting):
+    """Change reachability alone, including its occurrence in the auxiliary loss."""
+    return replace(setting, support="point", operator="point", disk=0.0, tip=0)
+
+
+# A single reflection or quarter turn applies to all materials and labels.
+# These trials reuse the original 512 sheets and their exact quadrature.
+COMPASS = {
+    "tip-control": point_control(ARM),
+    "pair-control": point_control(ARM_RUNS["arm-paired"]),
+    "loose-control": point_control(ARM_RUNS["arm-loose"]),
+    "pressure-control": point_control(ARM_RUNS["arm-pressure"]),
+    "knuckle-control": point_control(ARM_RUNS["arm-knuckle"]),
+    "pair-short": replace(ARM_RUNS["arm-paired"], tip=0),
+    "pair-aux": replace(ARM_RUNS["arm-paired"], weight=0.0),
+    "pair-free": replace(ARM_RUNS["arm-paired"], couple=0.0, ink_weight=0.0),
+    "pair-plain": replace(ARM_RUNS["arm-paired"], prior=0),
+    "pair-raw": replace(
+        ARM_RUNS["arm-paired"], support="point", operator="point", disk=0.0, tip=0, prior=0
+    ),
+    "thin-control": point_control(FLOWS["flood-thin"]),
+    "spine-control": point_control(SPINES["spine"]),
+}
+VARIANTS.update(COMPASS)
+for key in (
+    "arm-point",
+    "arm-clean",
+    "arm-paired",
+    "pair-control",
+    "area-plain",
+    "risk",
+    "disk-long",
+    "arm-knuckle",
+    "arm-three",
+    "arm-return",
+    "arm-wide",
+    "arm-deep",
+    "spine",
+    "spine-aux",
+    "spine-control",
+    "disk-taper",
+    "flood-thin",
+    "pair-plain",
+    "pair-raw",
+    "arm-pressure",
+):
+    VARIANTS["turn-" + key] = replace(VARIANTS[key], flip=True)
+
+
 def objective(scores, x, owner, sites, spec, coeff, orientation=0.0, progress=1.0):
     """Same criterion for amortized training and single-instance optimization."""
     vector = objectives(scores, x, owner, sites, "joint")
@@ -445,7 +580,11 @@ def train(args, train_set, dev, trial, seed, integrals=None):
     augment = np.random.default_rng(seed + 6612)
     direction = np.random.default_rng(seed + 7719)
     device = train_set.x.device
-    if spec.rounds:
+    if spec.confluence:
+        from scripts.confluence import Confluence
+
+        net = Confluence(spec.width, spec.prior, spec.mode, spec.horizon, spec.toll)
+    elif spec.rounds:
         from scripts.exchange import Exchange
 
         net = Exchange(
@@ -466,9 +605,26 @@ def train(args, train_set, dev, trial, seed, integrals=None):
     use_graph = getattr(args, "graph", False)
     graph = None
 
+    examples = None
+    if spec.replay or spec.trace:
+        with np.load(args.root / f"train-{args.side}" / "tutor.npz", allow_pickle=False) as archive:
+            labels = archive["labels"]
+            from scripts.synthetic import BASE
+
+            if labels.shape != (train_set.n, 2, *train_set.x.shape[-2:]) or not np.array_equal(
+                archive["seeds"], np.arange(train_set.n) + BASE["train"]
+            ):
+                raise ValueError("Check training order and tutor dimensions")
+            examples = torch.tensor(labels, device=device)
+
     def backward(x, owner, sites, orientation, progress, *areas):
         scores = predict(net, x, amp=amp)
         loss = objective(scores, x, owner, sites, spec, coeff, orientation, progress)
+        if examples is not None:
+            from scripts.tutor import advice
+
+            loss = loss + advice(scores, areas[-1], spec, progress)
+            areas = areas[:-1]
         if areas and spec.spectrum:
             from scripts.spectrum import rank_loss
 
@@ -490,12 +646,18 @@ def train(args, train_set, dev, trial, seed, integrals=None):
         ids = rng.integers(train_set.n, size=args.batch)
         x, owner, sites = train_set.batch(ids)
         areas = integrals.batch(ids) if spec.support else ()
-        if areas and spec.flip:
-            raise ValueError("Area quadrature requires matching augmentation")
+        if examples is not None:
+            areas = (*areas, examples[ids])
         if spec.flip:
             from scripts.reciprocal import shift
+            from scripts.symmetry import measures
 
-            x, owner, sites = shift(x, owner, sites, int(augment.integers(8)))
+            turn = int(augment.integers(8))
+            if areas:
+                if examples is not None:
+                    raise ValueError("Cannot transform the tutor labels")
+                areas = measures(areas, x.size(-1), turn)
+            x, owner, sites = shift(x, owner, sites, turn)
         offset = direction.random() if spec.block else 0.0
         if not use_graph or step <= 5:
             backward(x, owner, sites, offset, step / args.steps, *areas)

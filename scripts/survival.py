@@ -64,7 +64,10 @@ def scores_to_reach(scores, x, spec):
     if getattr(spec, "disk", 0):
         from scripts.footprints import scaled_field
 
-        return scaled_field(margins(scores), x, spec)
+        m = margins(scores)
+        if spec.spread:
+            m = torch.lerp(m, -F.max_pool2d(-m, 3, 1, 1), spec.spread)
+        return scaled_field(m, x, spec)
     large = x[:, :, 9, :1, :1] > 0.625
     if not spec.spread:
         return connected(scores, x[:, :, 0], large, spec.steps, spec.support)

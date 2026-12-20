@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 torch = pytest.importorskip("torch")
+from scripts.certificate import disk_support
 from scripts.footprints import rooted_disk
 
 
@@ -51,4 +52,7 @@ def test_against_discrete_disks_and_paths(steps, tip):
     for i, r in enumerate(radii):
         expected = reference(m[i], source[i], r, steps, tip)
         np.testing.assert_array_equal(out[0, i].numpy(), expected)
+        np.testing.assert_array_equal(
+            disk_support(m[i : i + 1], source[i : i + 1], r, steps, tip)[0], expected
+        )
         assert np.all(expected <= m[i])
