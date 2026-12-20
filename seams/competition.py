@@ -88,7 +88,8 @@ def contest(layout, panel, values, anchors=(), factor=3):
     return labels, step, locked
 
 
-def project(layout, labels, step, locked, anchors=(), neck=1.84, smooth=.037, soften=False):
+def project(layout, labels, step, locked, anchors=(), neck=1.84, smooth=.037, soften=False,
+            tip=None, release=True):
     count = len(layout.targets)
     pitch = np.sqrt(layout.area/count)
     samples = pitch/step.mean()
@@ -98,7 +99,11 @@ def project(layout, labels, step, locked, anchors=(), neck=1.84, smooth=.037, so
     if neck:
         radius = min(neck, .104*pitch)/np.mean(step)
         for _ in range(2):
-            labels = _support(labels, count, radius)
+            if tip is not None:
+                from .release import supported
+                labels = supported(labels, count, radius, tip/np.mean(step))
+            else:
+                labels = _support(labels, count, radius)
             if anchors and not soften:
                 lost = np.isin(labels, anchors) & free
                 if lost.any():
@@ -106,16 +111,27 @@ def project(layout, labels, step, locked, anchors=(), neck=1.84, smooth=.037, so
                                                   return_distances=False)
                     labels[lost] = labels[tuple(p[lost] for p in near)]
                 labels[~free] = locked[~free]
-    faces, domain = trace(labels, count, step, sigma=samples*smooth, anchors=anchors)
+    repaired = False
+    try:
+        faces, domain = trace(labels, count, step, sigma=samples*smooth, anchors=anchors)
+    except ValueError as exc:
+        if not release or anchors or "multiple rings" not in str(exc):
+            raise
+        from .release import open_rings
+        labels = open_rings(labels, count, (neck or 1.84)/np.mean(step))
+        repaired = True
+        faces, domain = trace(labels, count, step, sigma=samples*smooth)
     board = Board(faces, layout.targets, layout.openings, layout.names, domain)
     board.audit()
+    board.opened_ring = repaired
     return board
 
 
-def draw(layout, model=None, anchors=(), panel=None, factor=3, neck=1.84, smooth=.037):
+def draw(layout, model=None, anchors=(), panel=None, factor=3, neck=1.84, smooth=.037,
+         tip=None, release=True):
     if model is None:
         model = Field()
     if panel is None:
         panel = Atlas(layout)
     x = contest(layout, panel, bids(panel, model, layout), anchors, factor)
-    return project(layout, *x, anchors=anchors, neck=neck, smooth=smooth)
+    return project(layout, *x, anchors=anchors, neck=neck, smooth=smooth, tip=tip, release=release)

@@ -63,6 +63,7 @@ def inspect(board, faces=None, slides=True):
     """Use only the coordinates re-read from the exact seven-decimal SVG."""
     b, exported = roundtrip(board, faces)
     stats = summary(b, post=True)
+    stats["opened_ring"] = bool(getattr(board, "opened_ring", False))
     stats.update(gaps(b))
     stats.update(exported)
     if slides:
