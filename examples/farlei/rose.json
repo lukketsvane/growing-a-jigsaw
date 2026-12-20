@@ -1,0 +1,140 @@
+{
+  "layout": "rose",
+  "cells": [
+    [
+      0,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      2,
+      -1
+    ],
+    [
+      2,
+      -2
+    ],
+    [
+      1,
+      -2
+    ],
+    [
+      0,
+      -1
+    ],
+    [
+      1,
+      -1
+    ]
+  ],
+  "sixth_turns": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "ends": [],
+  "ink_alignment_mm": 1.4210854715202004e-14,
+  "ink_angle_deg": 1.2074182697257333e-06,
+  "holes": 0,
+  "contours": {
+    "pieces": 100,
+    "seams": 240,
+    "line_mm": 8621.705305219397,
+    "width_mm": 291.536284,
+    "height_mm": 318.182543
+  },
+  "cut_file": {
+    "pieces": 100,
+    "seams": 240,
+    "line_mm": 8621.705305219397,
+    "width_mm": 291.536284,
+    "height_mm": 318.182543,
+    "sha256": "e2513466ecd2f0e8378e7860f31f98bf4d05984d252a650c253b809894267041",
+    "max_delta_mm2": 0.0
+  },
+  "closed_cycles": 6,
+  "labelled_closed_assignments": 864,
+  "max_hausdorff_mm": 0.0,
+  "checks": {
+    "0.20": {
+      "connected_width": 100,
+      "slide": {
+        "0.5": {
+          "blocked": 79,
+          "participants": 97,
+          "all_groups": true,
+          "open_degrees": 0.0,
+          "free_example": null,
+          "intervals": 552
+        },
+        "1.0": {
+          "blocked": 99,
+          "participants": 99,
+          "all_groups": true,
+          "open_degrees": 0.0,
+          "free_example": null,
+          "intervals": 480
+        }
+      }
+    },
+    "0.25": {
+      "connected_width": 100,
+      "slide": {
+        "0.5": {
+          "blocked": 77,
+          "participants": 96,
+          "all_groups": true,
+          "open_degrees": 0.0,
+          "free_example": null,
+          "intervals": 558
+        },
+        "1.0": {
+          "blocked": 89,
+          "participants": 99,
+          "all_groups": true,
+          "open_degrees": 0.0,
+          "free_example": null,
+          "intervals": 520
+        }
+      }
+    },
+    "0.30": {
+      "connected_width": 100,
+      "slide": {
+        "0.5": {
+          "blocked": 77,
+          "participants": 96,
+          "all_groups": true,
+          "open_degrees": 0.0,
+          "free_example": null,
+          "intervals": 554
+        },
+        "1.0": {
+          "blocked": 85,
+          "participants": 99,
+          "all_groups": true,
+          "open_degrees": 0.0,
+          "free_example": null,
+          "intervals": 536
+        }
+      }
+    }
+  },
+  "pass_all": true
+}

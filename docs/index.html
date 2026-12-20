@@ -9,8 +9,9 @@
   <link rel="icon" type="image/svg+xml" href="assets/figure.svg">
   <link rel="preload" href="fonts/CrimsonPro-Bold.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/figure-branches-9.json?v=limbs2" as="fetch" crossorigin>
-  <link rel="stylesheet" href="style.css?v=limbs2">
+  <link rel="stylesheet" href="style.css?v=farlei1">
   <script type="module" src="main.js?v=limbs2"></script>
+  <script type="module" src="gallery.js?v=farlei1"></script>
 </head>
 <body>
   <svg aria-hidden="true" width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg">
@@ -119,6 +120,55 @@
       <h2>What counts as a gap?</h2>
       <p>We measure the final vector outlines after smoothing. A gap counts when one neighbour fills at least three quarters of its area.</p>
       <div id="results"></div>
+      <section id="innsegling" class="edition">
+        <h2>A ship inside an animal</h2>
+        <p>Five people stand in a ship. The ship is a puzzle of 42 pieces. Put it back into the animal and the count rises to 314. A single cut around the hull belongs to both drawings.</p>
+        <figure>
+          <div class="exhibit">
+            <img id="ship-photo" src="assets/innsegling/opened.webp" width="2176" height="1726" alt="The blue animal and its bright orange ship set apart, with nine pale figures removed from their openings." loading="lazy">
+          </div>
+          <div id="pictures" class="bar" role="group" aria-label="Innsegling views">
+            <button type="button" aria-pressed="true" data-view="opened">Open</button>
+            <button type="button" aria-pressed="false" data-view="full">Assembled</button>
+            <button type="button" aria-pressed="false" data-view="deck">Ship</button>
+            <button type="button" aria-pressed="false" data-view="macro">Detail</button>
+          </div>
+          <figcaption><i>Figure 2.</i> <i>Innsegling.</i> We placed 23 figures and grew the surrounding pieces with the network. A geometric search fitted the joints. The wood, light and pigment are simulated from the exported contours. <a href="https://github.com/lukketsvane/growing-a-jigsaw/tree/main/examples/innsegling">Cut files and sources</a></figcaption>
+        </figure>
+      </section>
+      <section id="farlei" class="edition">
+        <h2>How many ways does the line close?</h2>
+        <p>Turn one figure. Its whole group of pieces turns with it. The wood still fits, but now the line may break. The aim is to follow one line through every group.</p>
+        <figure>
+          <div class="bar routes">
+            <label class="arrange">
+              <select id="shape-plan" aria-label="Farlei arrangement" disabled>
+                <option value="field">Field · 314</option>
+                <option value="eye">Eye · 314</option>
+                <option value="twins">Twins · 314</option>
+                <option value="ship">Ship · 314</option>
+                <option value="wing">Wing · 314</option>
+                <option value="rose">Ring · 100</option>
+                <option value="tide">Wave · 100</option>
+              </select>
+              <svg aria-hidden="true"><use href="#chevron"/></svg>
+            </label>
+            <button type="button" id="follow" aria-pressed="false" disabled>Trace line</button>
+            <button type="button" id="shuffle" disabled><svg aria-hidden="true"><use href="#turn"/></svg><span>New loop</span></button>
+          </div>
+          <div class="map" aria-busy="true">
+            <img src="assets/farlei-still.webp" alt="A single vermilion line curves between nineteen figures inside a dark interlocking hexagon." width="1280" height="1024" loading="lazy">
+            <canvas id="loop" aria-label="Farlei. Turn a group by sixty degrees." aria-describedby="pieces-help" tabindex="0" hidden></canvas>
+          </div>
+          <p id="pieces-help" class="sr">Select a figure to turn it. With the keyboard, use the arrows to select a group and Enter to turn it. Hold Shift to turn backwards. Press Escape to return to the original arrangement.</p>
+          <div class="bar condition">
+            <span id="solved" role="status" aria-live="polite">19 groups · 314 pieces</span>
+            <button type="button" id="restart" disabled>Reset</button>
+          </div>
+          <figcaption><i>Figure 3.</i> <i>Farlei.</i> Each group has six interchangeable edges and two ends of a printed line. In the compact 314-piece arrangement there are 72 closed routes before assigning the individual groups. <a href="https://github.com/lukketsvane/growing-a-jigsaw/tree/main/examples/farlei">Counting argument, artwork and cuts</a></figcaption>
+        </figure>
+        <p>Both examples use adapted rock art drawings from the <a href="https://shfa.dh.gu.se/">Swedish Rock Art Research Archives</a>. The credits with each drawing name the original recorders. These two examples were composed for the project and kept apart from the transfer test.</p>
+      </section>
       <details class="notes">
         <summary>About your drawing</summary>
         <p>Draw over the example to replace it. Choose <em>Add shape</em> to keep the current drawing and open a fresh page. Switch between thumbnails to edit the set. All the drawings grow into one puzzle. You can also import dark shapes on white or transparency. Separate marks become separate motifs. Holes fill in. Use <em>Show seeds</em> to compare the original contours. Blue marks the pieces closest to the original drawing. Select any piece to see its outline. <em>Lift</em> lays out all the pieces at individual scales. Use <em>Branches</em> for curled joints, <em>Tabs</em> for round ones or <em>Grown</em> for the shared edges before joints are added.</p>

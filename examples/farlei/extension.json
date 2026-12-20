@@ -1,0 +1,12 @@
+{
+  "svg": {
+    "pieces": 214,
+    "seams": 535,
+    "line_mm": 15601.97501573905,
+    "width_mm": 372.536284,
+    "height_mm": 364.947915,
+    "sha256": "7b12ccce0185c97accb048c7eca380f6fab2836f4e5954d5f1b019dfa797e544",
+    "max_delta_mm2": 0.0
+  },
+  "error": 9.782015979453722e-07
+}

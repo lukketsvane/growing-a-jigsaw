@@ -1,0 +1,212 @@
+{
+  "layout": "wing",
+  "cells": [
+    [
+      0,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      4,
+      0
+    ],
+    [
+      6,
+      -1
+    ],
+    [
+      4,
+      2
+    ],
+    [
+      3,
+      3
+    ],
+    [
+      3,
+      -1
+    ],
+    [
+      2,
+      2
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      4,
+      1
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      6,
+      -2
+    ],
+    [
+      3,
+      2
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      5,
+      -1
+    ],
+    [
+      5,
+      0
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      1,
+      1
+    ]
+  ],
+  "sixth_turns": [
+    1,
+    0,
+    1,
+    1,
+    2,
+    -1,
+    -1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    -1,
+    -1,
+    0,
+    0,
+    0
+  ],
+  "order": [
+    0,
+    11,
+    1,
+    6,
+    8,
+    2,
+    15,
+    12,
+    3,
+    16,
+    9,
+    4,
+    5,
+    13,
+    14,
+    7,
+    17,
+    18,
+    10
+  ],
+  "ends": [],
+  "ink_alignment_mm": 5.684341886080802e-14,
+  "ink_angle_deg": 1.2074182697257333e-06,
+  "holes": 0,
+  "contours": {
+    "pieces": 314,
+    "seams": 787,
+    "line_mm": 24085.406956170846,
+    "width_mm": 615.536284,
+    "height_mm": 552.009402
+  },
+  "cut_file": {
+    "pieces": 314,
+    "seams": 823,
+    "line_mm": 23255.766705683334,
+    "width_mm": 453.536284,
+    "height_mm": 505.24403,
+    "sha256": "70538c499b936fdef1a017f941322284bb82e4e51f4cfa300641bc0fa0f053b4",
+    "max_delta_mm2": 0.0
+  },
+  "closed_cycles": 2,
+  "labelled_closed_assignments": 222953472000,
+  "max_hausdorff_mm": 1.262337117709405e-06,
+  "checks": {
+    "0.20": {
+      "connected_width": 314,
+      "slide": {
+        "0.5": {
+          "blocked": 258,
+          "participants": 297,
+          "all_groups": true,
+          "open_degrees": 0.0,
+          "free_example": null,
+          "intervals": 1624
+        },
+        "1.0": {
+          "blocked": 317,
+          "participants": 311,
+          "all_groups": true,
+          "open_degrees": 0.0,
+          "free_example": null,
+          "intervals": 1450
+        }
+      }
+    },
+    "0.25": {
+      "connected_width": 314,
+      "slide": {
+        "0.5": {
+          "blocked": 243,
+          "participants": 291,
+          "all_groups": true,
+          "open_degrees": 0.0,
+          "free_example": null,
+          "intervals": 1686
+        },
+        "1.0": {
+          "blocked": 293,
+          "participants": 307,
+          "all_groups": true,
+          "open_degrees": 0.0,
+          "free_example": null,
+          "intervals": 1546
+        }
+      }
+    },
+    "0.30": {
+      "connected_width": 314,
+      "slide": {
+        "0.5": {
+          "blocked": 238,
+          "participants": 288,
+          "all_groups": true,
+          "open_degrees": 0.0,
+          "free_example": null,
+          "intervals": 1704
+        },
+        "1.0": {
+          "blocked": 279,
+          "participants": 305,
+          "all_groups": true,
+          "open_degrees": 0.0,
+          "free_example": null,
+          "intervals": 1602
+        }
+      }
+    }
+  },
+  "pass_all": true
+}
