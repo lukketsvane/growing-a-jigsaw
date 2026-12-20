@@ -1,0 +1,264 @@
+{
+  "inputs": "1fc4d5f57fa12787856a8aa7016eb1995f2b174239c4684e7e3f82aad31883d2",
+  "steps": 88,
+  "placements": {
+    "base": {
+      "rule": "default",
+      "weights": []
+    },
+    "shared": {
+      "rule": "shared+contact/1/.25/.20/2/34",
+      "weights": []
+    },
+    "other": {
+      "rule": "clear+contact/2/.6/.26/.5/34",
+      "weights": []
+    },
+    "initial": {
+      "rule": "value/initial/.2/.5/0/0+contact/1/.25/.20/2/34",
+      "weights": [
+        "site-initial-1441.npz"
+      ]
+    },
+    "final": {
+      "rule": "shared+energy/.05/.5/.25/0/34",
+      "weights": [
+        "site-energy-1441.npz"
+      ]
+    },
+    "both": {
+      "rule": "value/initial/.2/.5/0/0+energy/.05/.5/.25/0/34",
+      "weights": [
+        "site-initial-1441.npz",
+        "site-energy-1441.npz"
+      ]
+    }
+  },
+  "weights": {
+    "site-initial-1441.npz": "99af6eb8731c51fe8c91d70f57d16d0f6d680c8e601e14cd0b91fb187f1b8726",
+    "site-energy-1441.npz": "648a92a04f11c2fa93256e9a37e1c277ae552439a4017d132b725e17967aa890",
+    "arm-point-1441.npz": "4987e95efc0d68e4e89c5a861ffc37094a1542205c291ed4656c484e8e05d9ca",
+    "arm-clean-1441.npz": "3aad6367c2d91ea9975a39edd9b110ed6d78be5027bbe1aab84d3065ef3c3c1d",
+    "arm-point-2557.npz": "4307638864c5297407e0ec661f9572b578ffe3c033797c2fb8f4059386a3ad46",
+    "arm-clean-2557.npz": "e145db596ce598645452906c5a6683c21d9b807825517e9a1e741e1a6faa3abb",
+    "arm-point-7993.npz": "aa6bfb7f7ac11132a8ea906309f38c8d6c1c06c773db9531318300503410eb81",
+    "arm-clean-7993.npz": "391e99e181dcad8a6eed015cf41cd3eba3437599f4683e9ec55890e77dcc7312",
+    "both-easy-1441.npz": "c743aa67fddcceeeb1c001d7050c6395bca388af617ee3b65ad6f7aeb82a9e44",
+    "area-plain-1441.npz": "c59cb3857822cebbe7da521304daffff8b4aa076b75c535e6b8e8344acf8ef39",
+    "flood-thin-1441.npz": "9ee83d137772f56b02560d3bcff7b3bb186d20a64d9be7186c6f44d00634aea6",
+    "disk-taper-1441.npz": "2ec10b247cea860cf71f69e1adc93bcd96bb3e8670e11214a0d454932828af2f"
+  },
+  "methods": {
+    "point-1441": {
+      "allocator": "arm-point-1441.npz",
+      "placement": "base"
+    },
+    "path-1441": {
+      "allocator": "arm-clean-1441.npz",
+      "placement": "base"
+    },
+    "point-2557": {
+      "allocator": "arm-point-2557.npz",
+      "placement": "base"
+    },
+    "path-2557": {
+      "allocator": "arm-clean-2557.npz",
+      "placement": "base"
+    },
+    "point-7993": {
+      "allocator": "arm-point-7993.npz",
+      "placement": "base"
+    },
+    "path-7993": {
+      "allocator": "arm-clean-7993.npz",
+      "placement": "base"
+    },
+    "distance": {
+      "allocator": "distance",
+      "placement": "base"
+    },
+    "corridor": {
+      "allocator": "protect/1.2/0.1/0.01/0.06",
+      "placement": "base"
+    },
+    "samples": {
+      "allocator": "both-easy-1441.npz",
+      "placement": "base"
+    },
+    "area": {
+      "allocator": "area-plain-1441.npz",
+      "placement": "base"
+    },
+    "phase": {
+      "allocator": "phase/paper",
+      "placement": "base"
+    },
+    "guided": {
+      "allocator": "phase/paper-guide",
+      "placement": "base"
+    },
+    "direct": {
+      "allocator": "direct/arm-clean/24/0.035/2",
+      "placement": "base"
+    },
+    "repeat": {
+      "allocator": "flood-thin-1441.npz",
+      "placement": "base"
+    },
+    "sweep": {
+      "allocator": "disk-taper-1441.npz",
+      "placement": "base"
+    },
+    "shared": {
+      "allocator": "arm-clean-1441.npz",
+      "placement": "shared"
+    },
+    "initial": {
+      "allocator": "arm-clean-1441.npz",
+      "placement": "initial"
+    },
+    "final": {
+      "allocator": "arm-clean-1441.npz",
+      "placement": "final"
+    },
+    "both": {
+      "allocator": "arm-clean-1441.npz",
+      "placement": "both"
+    },
+    "other": {
+      "allocator": "arm-clean-1441.npz",
+      "placement": "other"
+    },
+    "placed-point-1441": {
+      "allocator": "arm-point-1441.npz",
+      "placement": "both"
+    },
+    "placed-corridor": {
+      "allocator": "protect/1.2/0.1/0.01/0.06",
+      "placement": "both"
+    },
+    "placed-samples": {
+      "allocator": "both-easy-1441.npz",
+      "placement": "both"
+    }
+  },
+  "blocks": [
+    {
+      "sets": [
+        "fixed9"
+      ],
+      "methods": [
+        "point-1441",
+        "path-1441",
+        "corridor",
+        "samples",
+        "placed-point-1441",
+        "placed-corridor",
+        "placed-samples"
+      ],
+      "styles": [
+        "grown",
+        "corrected"
+      ],
+      "motion": false
+    },
+    {
+      "sets": [
+        "fixed9"
+      ],
+      "methods": [
+        "point-2557",
+        "point-7993",
+        "path-2557",
+        "path-7993",
+        "distance",
+        "area",
+        "repeat",
+        "sweep"
+      ],
+      "styles": [
+        "grown"
+      ],
+      "motion": false
+    },
+    {
+      "sets": [
+        "fixed9"
+      ],
+      "methods": [
+        "shared",
+        "both"
+      ],
+      "styles": [
+        "grown",
+        "corrected"
+      ],
+      "motion": true
+    },
+    {
+      "sets": [
+        "fixed9"
+      ],
+      "methods": [
+        "other",
+        "initial",
+        "final"
+      ],
+      "styles": [
+        "grown"
+      ],
+      "motion": false
+    },
+    {
+      "sets": [
+        "fixed9"
+      ],
+      "methods": [
+        "phase",
+        "guided",
+        "direct"
+      ],
+      "styles": [
+        "grown"
+      ],
+      "motion": false
+    },
+    {
+      "sets": [
+        "scale36",
+        "scale100",
+        "one9",
+        "mix100",
+        "coast36"
+      ],
+      "methods": [
+        "point-1441",
+        "path-1441",
+        "distance",
+        "corridor"
+      ],
+      "styles": [
+        "grown"
+      ],
+      "motion": false
+    },
+    {
+      "sets": [
+        "scale36",
+        "scale100",
+        "one9",
+        "mix100",
+        "coast36"
+      ],
+      "methods": [
+        "shared",
+        "both"
+      ],
+      "styles": [
+        "grown",
+        "corrected"
+      ],
+      "motion": false
+    }
+  ]
+}

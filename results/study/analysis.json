@@ -1,0 +1,532 @@
+[
+  {
+    "name": "allocation",
+    "group": "fixed9",
+    "style": "grown",
+    "methods": {
+      "distance": [
+        "distance"
+      ],
+      "corridor": [
+        "corridor"
+      ],
+      "samples": [
+        "samples"
+      ],
+      "area": [
+        "area"
+      ],
+      "phase": [
+        "phase"
+      ],
+      "guided": [
+        "guided"
+      ],
+      "direct": [
+        "direct"
+      ],
+      "repeat": [
+        "repeat"
+      ],
+      "sweep": [
+        "sweep"
+      ],
+      "point": [
+        "point-1441",
+        "point-2557",
+        "point-7993"
+      ],
+      "path": [
+        "path-1441",
+        "path-2557",
+        "path-7993"
+      ]
+    },
+    "differences": [
+      [
+        "path",
+        "point",
+        0.975
+      ],
+      [
+        "path",
+        "corridor",
+        0.95
+      ],
+      [
+        "path",
+        "samples",
+        0.95
+      ],
+      [
+        "path",
+        "area",
+        0.95
+      ],
+      [
+        "path",
+        "guided",
+        0.95
+      ],
+      [
+        "path",
+        "direct",
+        0.95
+      ]
+    ]
+  },
+  {
+    "name": "placement",
+    "group": "fixed9",
+    "style": "grown",
+    "methods": {
+      "path-1441": [
+        "path-1441"
+      ],
+      "shared": [
+        "shared"
+      ],
+      "initial": [
+        "initial"
+      ],
+      "final": [
+        "final"
+      ],
+      "both": [
+        "both"
+      ],
+      "other": [
+        "other"
+      ]
+    },
+    "differences": [
+      [
+        "both",
+        "shared",
+        0.975
+      ],
+      [
+        "both",
+        "other",
+        0.95
+      ],
+      [
+        "both",
+        "path-1441",
+        0.95
+      ],
+      [
+        "both",
+        "initial",
+        0.95
+      ],
+      [
+        "both",
+        "final",
+        0.95
+      ]
+    ]
+  },
+  {
+    "name": "matched",
+    "group": "fixed9",
+    "style": "grown",
+    "methods": {
+      "placed-corridor": [
+        "placed-corridor"
+      ],
+      "placed-point-1441": [
+        "placed-point-1441"
+      ],
+      "placed-samples": [
+        "placed-samples"
+      ],
+      "both": [
+        "both"
+      ]
+    },
+    "differences": [
+      [
+        "both",
+        "placed-corridor",
+        0.95
+      ],
+      [
+        "both",
+        "placed-point-1441",
+        0.95
+      ],
+      [
+        "both",
+        "placed-samples",
+        0.95
+      ]
+    ]
+  },
+  {
+    "name": "edits",
+    "group": "fixed9",
+    "style": "corrected",
+    "methods": {
+      "point-1441": [
+        "point-1441"
+      ],
+      "path-1441": [
+        "path-1441"
+      ],
+      "corridor": [
+        "corridor"
+      ],
+      "samples": [
+        "samples"
+      ],
+      "placed-point-1441": [
+        "placed-point-1441"
+      ],
+      "placed-corridor": [
+        "placed-corridor"
+      ],
+      "placed-samples": [
+        "placed-samples"
+      ],
+      "shared": [
+        "shared"
+      ],
+      "both": [
+        "both"
+      ]
+    },
+    "differences": [
+      [
+        "path-1441",
+        "point-1441",
+        0.95
+      ],
+      [
+        "both",
+        "shared",
+        0.95
+      ],
+      [
+        "both",
+        "placed-corridor",
+        0.95
+      ],
+      [
+        "both",
+        "placed-point-1441",
+        0.95
+      ]
+    ]
+  },
+  {
+    "name": "transfer",
+    "group": "scale36",
+    "style": "grown",
+    "methods": {
+      "distance": [
+        "distance"
+      ],
+      "corridor": [
+        "corridor"
+      ],
+      "point-1441": [
+        "point-1441"
+      ],
+      "path-1441": [
+        "path-1441"
+      ],
+      "shared": [
+        "shared"
+      ],
+      "both": [
+        "both"
+      ]
+    },
+    "differences": [
+      [
+        "path-1441",
+        "point-1441",
+        0.95
+      ],
+      [
+        "path-1441",
+        "corridor",
+        0.95
+      ],
+      [
+        "both",
+        "shared",
+        0.95
+      ]
+    ]
+  },
+  {
+    "name": "transfer-edits",
+    "group": "scale36",
+    "style": "corrected",
+    "methods": {
+      "shared": [
+        "shared"
+      ],
+      "both": [
+        "both"
+      ]
+    },
+    "differences": [
+      [
+        "both",
+        "shared",
+        0.95
+      ]
+    ]
+  },
+  {
+    "name": "transfer",
+    "group": "scale100",
+    "style": "grown",
+    "methods": {
+      "distance": [
+        "distance"
+      ],
+      "corridor": [
+        "corridor"
+      ],
+      "point-1441": [
+        "point-1441"
+      ],
+      "path-1441": [
+        "path-1441"
+      ],
+      "shared": [
+        "shared"
+      ],
+      "both": [
+        "both"
+      ]
+    },
+    "differences": [
+      [
+        "path-1441",
+        "point-1441",
+        0.95
+      ],
+      [
+        "path-1441",
+        "corridor",
+        0.95
+      ],
+      [
+        "both",
+        "shared",
+        0.95
+      ]
+    ]
+  },
+  {
+    "name": "transfer-edits",
+    "group": "scale100",
+    "style": "corrected",
+    "methods": {
+      "shared": [
+        "shared"
+      ],
+      "both": [
+        "both"
+      ]
+    },
+    "differences": [
+      [
+        "both",
+        "shared",
+        0.95
+      ]
+    ]
+  },
+  {
+    "name": "transfer",
+    "group": "one9",
+    "style": "grown",
+    "methods": {
+      "distance": [
+        "distance"
+      ],
+      "corridor": [
+        "corridor"
+      ],
+      "point-1441": [
+        "point-1441"
+      ],
+      "path-1441": [
+        "path-1441"
+      ],
+      "shared": [
+        "shared"
+      ],
+      "both": [
+        "both"
+      ]
+    },
+    "differences": [
+      [
+        "path-1441",
+        "point-1441",
+        0.95
+      ],
+      [
+        "path-1441",
+        "corridor",
+        0.95
+      ],
+      [
+        "both",
+        "shared",
+        0.95
+      ]
+    ]
+  },
+  {
+    "name": "transfer-edits",
+    "group": "one9",
+    "style": "corrected",
+    "methods": {
+      "shared": [
+        "shared"
+      ],
+      "both": [
+        "both"
+      ]
+    },
+    "differences": [
+      [
+        "both",
+        "shared",
+        0.95
+      ]
+    ]
+  },
+  {
+    "name": "transfer",
+    "group": "mix100",
+    "style": "grown",
+    "methods": {
+      "distance": [
+        "distance"
+      ],
+      "corridor": [
+        "corridor"
+      ],
+      "point-1441": [
+        "point-1441"
+      ],
+      "path-1441": [
+        "path-1441"
+      ],
+      "shared": [
+        "shared"
+      ],
+      "both": [
+        "both"
+      ]
+    },
+    "differences": [
+      [
+        "path-1441",
+        "point-1441",
+        0.95
+      ],
+      [
+        "path-1441",
+        "corridor",
+        0.95
+      ],
+      [
+        "both",
+        "shared",
+        0.95
+      ]
+    ]
+  },
+  {
+    "name": "transfer-edits",
+    "group": "mix100",
+    "style": "corrected",
+    "methods": {
+      "shared": [
+        "shared"
+      ],
+      "both": [
+        "both"
+      ]
+    },
+    "differences": [
+      [
+        "both",
+        "shared",
+        0.95
+      ]
+    ]
+  },
+  {
+    "name": "transfer",
+    "group": "coast36",
+    "style": "grown",
+    "methods": {
+      "distance": [
+        "distance"
+      ],
+      "corridor": [
+        "corridor"
+      ],
+      "point-1441": [
+        "point-1441"
+      ],
+      "path-1441": [
+        "path-1441"
+      ],
+      "shared": [
+        "shared"
+      ],
+      "both": [
+        "both"
+      ]
+    },
+    "differences": [
+      [
+        "path-1441",
+        "point-1441",
+        0.95
+      ],
+      [
+        "path-1441",
+        "corridor",
+        0.95
+      ],
+      [
+        "both",
+        "shared",
+        0.95
+      ]
+    ]
+  },
+  {
+    "name": "transfer-edits",
+    "group": "coast36",
+    "style": "corrected",
+    "methods": {
+      "shared": [
+        "shared"
+      ],
+      "both": [
+        "both"
+      ]
+    },
+    "differences": [
+      [
+        "both",
+        "shared",
+        0.95
+      ]
+    ]
+  }
+]
