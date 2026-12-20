@@ -30,6 +30,25 @@ Fix a start site and enumerate paths through unused adjacent sites. Reject paths
 
 Since all sections are labelled, no nonidentity rotation of the board fixes an assignment. Counting whole-board rotations once gives **1,337,720,832,000 placements** on this outline alone. A reflection would require flipping the printed face. This count distinguishes permutations of physical sections. The number of ways to trace the line through the fixed sites remains 72. In the small hexagon the corresponding count is 6 × 3! × 4! ÷ 6 = 144.
 
+## Can the seven stay together?
+
+[Print the two puzzles on A4](https://lukketsvane.github.io/growing-a-jigsaw/puzzles.pdf) or [at a larger size on A3](https://lukketsvane.github.io/growing-a-jigsaw/puzzles-a3.pdf). Print one side at a time at 100%. The 40 mm bar checks the scale. On A3 the five people are the size of the original cut. On the second sheet each hexagon stands for a complete section of Farlei. The straight edges are for scissors. The figures, line and pair of exits come from the original artwork.
+
+Turn the centre one step to the left. The line closes through the seven blue figures. Surround them with the twelve black ones. Can the blue figures all stay inside when a single loop visits all nineteen?
+
+<details>
+<summary>The answer and the count</summary>
+
+[See both solutions on one sheet.](https://lukketsvane.github.io/growing-a-jigsaw/answers.pdf)
+
+At least one blue figure has to leave. Of the 1,284 undirected circuits on nineteen fixed sites, 72 use the available six tight bends, eight wide bends and five straights. Each of these 72 needs exactly one straight in the inner seven. The original seven have none. A straight here means that the line meets opposite sides, even if it curves on the way.
+
+There are six small circuits. For each of the 432 pairs of small and large routes, count the inner sites where the line uses the same two sides. There are 144 pairs with no match, 168 with one and 120 with two. The solution on the answer sheet keeps two sections still, turns four in place and exchanges the centre with the top. The other eleven stay put.
+
+From the repository root, `python -m scripts.rings` enumerates the unfiltered routes, checks the bend counts and traces the solution. To draw the sheets again, install the paper dependencies with `python -m pip install ".[paper]"` and run `python -m paper.reader`. [The first puzzle](../innsegling) uses the five people from the ship.
+
+</details>
+
 ## What was measured?
 
 The neural field grew the smaller pieces around one fitted figure per section. The edge template, the 19 example choices, the curves of the ink, the path search and geometric joint repairs are separate design decisions. This is a worked application outside the evaluation set.

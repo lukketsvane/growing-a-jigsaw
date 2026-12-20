@@ -61,6 +61,10 @@ training, placement, evaluation and the nine vector figures.
 * [Farlei](examples/farlei) lets you turn groups of pieces and trace a single continuous line.
 * [Ten drawings](examples/hundred) compares two cuts of a 100-piece sheet.
 
+To try the first two with scissors, print the [two puzzle sheets on A4](https://lukketsvane.github.io/growing-a-jigsaw/puzzles.pdf)
+or [A3](https://lukketsvane.github.io/growing-a-jigsaw/puzzles-a3.pdf).
+Keep the [answer sheet](https://lukketsvane.github.io/growing-a-jigsaw/answers.pdf) separate.
+
 The installed `jigsaw` command and `python -m seams` use the separate
 [design model](weights/README.md). These examples use the styling options.
 
