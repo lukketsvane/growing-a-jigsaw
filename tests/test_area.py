@@ -95,3 +95,23 @@ def test_area_loss_nan_safe_at_unreachable_sites():
         loss.backward()
         assert torch.isfinite(loss) and torch.isfinite(s.grad).all()
         assert s.grad.abs().max() > 0.0
+
+
+def test_mixed_scores_abstain_where_no_root_can_reach():
+    torch = pytest.importorskip("torch")
+    from dataclasses import replace
+    from scripts.area import observation
+    from scripts.train_routes import VARIANTS
+
+    x = torch.zeros(1, 3, 12, 24, 24)
+    x[0, 0, 0, 1:3, 1:3] = 1.0
+    x[0, 1, 0, 9:11, 12:14] = 1.0
+    x[0, 2, 0, 16:18, 19:21] = 1.0
+    scores = x[:, :, 0].clone().requires_grad_()
+    spec = replace(VARIANTS["area-blend"], steps=0, radius=0)
+    p = observation(scores, x, spec, 1.0)
+    assert p[0, :, 3, 22].sum().item() == 0.0
+    assert p[0, 2, 16, 20].item() == 1.0
+    assert torch.isfinite(p).all()
+    p.square().sum().backward()
+    assert torch.isfinite(scores.grad).all()

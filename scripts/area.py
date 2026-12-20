@@ -94,12 +94,18 @@ def observation(scores, x, spec, progress):
     else:
         logits = envelope(maps, spec.price, spec.radius, spec.depth)
     if spec.mix:
-        logits = torch.lerp(logits, scores, spec.mix)
+        # lerp computes a + w*(b-a). At unreachable sites a=-inf,
+        # so this would turn a legitimate absence into a NaN.
+        if not 0.0 < spec.mix <= 1.0:
+            raise ValueError("Mixture weights must lie between zero and one")
+        logits = scores if spec.mix == 1.0 else (1.0 - spec.mix) * logits + spec.mix * scores
     tau = spec.temperature
     if spec.cool:
         cosine = torch.cos if torch.is_tensor(progress) else math.cos
         tau = tau + (0.028 - tau) * 0.5 * (1 + cosine(math.pi * progress))
-    return torch.softmax(logits / tau, 1)
+    missing = torch.isneginf(logits).all(1, keepdim=True)
+    probability = torch.softmax(logits.masked_fill(missing, 0.0) / tau, 1)
+    return probability.masked_fill(missing, 0.0)
 
 
 def area_objective(scores, x, spec, progress, ink, owner, where, mass):
