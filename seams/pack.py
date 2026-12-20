@@ -74,7 +74,7 @@ def _jobs(shapes, n, rng):
     return [shapes[i] for i in rng.permutation(ids)]
 
 
-def pack(shapes, domain, count, seed, upright=False, steps=210, placement=None):
+def pack(shapes, domain, count, seed, upright=False, steps=210, placement=None, initial=None):
     if count < 1 or not shapes or not domain.is_valid or domain.geom_type != "Polygon":
         raise ValueError("Provide at least one piece and a connected board")
     rng = np.random.default_rng(seed)
@@ -82,11 +82,18 @@ def pack(shapes, domain, count, seed, upright=False, steps=210, placement=None):
     region = sh.transform(domain, lambda a: a/length)
     wall = _Boundary(region, count)
     jobs = _jobs(shapes, count, rng)
+    centers = _sites(region, count, rng)
+    angles = np.zeros(count) if upright else rng.uniform(-np.pi, np.pi, count)
+    if initial is not None:
+        expected = sorted(map(id, jobs))
+        jobs, angles = initial(jobs, region, centers, angles, upright, length)
+        if sorted(map(id, jobs)) != expected or np.shape(angles) != (count,):
+            raise ValueError("A pose proposal must return the same shapes and one angle per site")
+        if not np.isfinite(angles).all() or (upright and np.any(angles)):
+            raise ValueError("Invalid rotation in a pose proposal")
     pts = np.concatenate([s.centers for s in jobs])
     radii = np.concatenate([s.radii for s in jobs])
     ids = np.repeat(np.arange(count), [len(s.radii) for s in jobs])
-    centers = _sites(region, count, rng)
-    angles = np.zeros(count) if upright else rng.uniform(-np.pi, np.pi, count)
     z = np.column_stack((centers, angles, np.full(count, .47)))
     ref = z.copy()
     contacts = None
