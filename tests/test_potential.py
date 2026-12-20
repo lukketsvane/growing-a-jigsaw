@@ -24,12 +24,19 @@ def model(tmp_path, linear=False, nf=41):
 
 @pytest.mark.parametrize("linear", [True, False])
 @pytest.mark.parametrize("joint", [True, False])
-def test_network_and_full_rigid_pullback(tmp_path, linear, joint):
+@pytest.mark.parametrize("curved", [True, False])
+def test_network_and_full_rigid_pullback(tmp_path, linear, joint, curved):
     from seams.accord import Coupled
+    from seams.pack import _Boundary
+    from seams.rim import Rim
 
     jobs, rect, centres = inputs()
     value = model(tmp_path, linear, 69 if joint else 41)
-    p = (Coupled if joint else Probes)(jobs, rect.bounds, 29.3)
+    rim = None
+    if curved:
+        domain = rect.difference(sh.Point(2.4, 1.4).buffer(0.61))
+        rim = Rim(_Boundary(domain, 3))
+    p = (Coupled if joint else Probes)(jobs, rect.bounds, 29.3, rim=rim)
     pose = np.column_stack([centres, [0.17, -0.42, 2.4], [0.65, 0.85, 0.66]])
     pose[1, :2] = [0.99, 0.99]
 

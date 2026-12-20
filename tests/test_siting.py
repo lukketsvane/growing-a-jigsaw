@@ -92,5 +92,6 @@ def test_structured_initialisation_is_optional_and_respects_upright(tmp_path):
         new = pack(jobs[:2], domain, 6, 489, upright=True, initial=value, steps=19)
         assert sorted(new.names) == sorted(baseline.names)
         assert len(new.openings) == len(baseline.openings)
-        with pytest.raises(ValueError):
-            value(jobs, sh.Point(1, 1).buffer(1), centres, np.zeros(3), True, 29.0)
+        order, angles = value(jobs, sh.Point(1, 1).buffer(1), centres, np.zeros(3), True, 29.0)
+        assert sorted(map(id, order)) == sorted(map(id, jobs))
+        assert np.all(angles == 0.0)

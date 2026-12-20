@@ -21,7 +21,7 @@ def neighbourhood(sites):
     return cKDTree(sites).query(sites, k=min(n, 9))[1][:, 1:]
 
 
-def proposal(shape, bounds, sites, near, subset, angles, pitch):
+def proposal(shape, bounds, sites, near, subset, angles, pitch, rim=None):
     """Features [site, rotation, recess, channel] and an overlap prior.
 
     A single dummy recess carries the size and wall features for a convex
@@ -63,6 +63,16 @@ def proposal(shape, bounds, sites, near, subset, angles, pitch):
     scalar(shape.radii.max())
     site(neighbourhood_size)
     site(np.minimum(radii, 2.0).mean(1))
+    if rim is not None:
+        # The nearest wall need not touch an extremal support line of
+        # the bounding box. Probe every disk at the same nominal scale.
+        margin = rim.distances(loc)
+        poses = loc[:, None, None, :] + 0.72 * extents[None]
+        clearance = rim.distances(poses) - 0.72 * shape.radii[None, None, :, None]
+        slack = clearance.min(2)
+        gap = np.maximum(0.0, -0.015 - slack[..., 0])
+        reach = np.linalg.norm(shape.centers, axis=1) + shape.radii
+        largest = 0.72 + (clearance[..., 0] / np.maximum(0.05, reach)).min(-1)
     for z in np.sort(margin, axis=1).T[:2]:
         site(np.minimum(z, 1.8))
     add(largest[:, :, None].clip(0, 1.4))
@@ -89,12 +99,22 @@ def proposal(shape, bounds, sites, near, subset, angles, pitch):
     tip = u @ mat
     for q in (0.72 * tip, 0.72 * mouth, 0.72 * mouth + 0.21 * rot):
         where = loc[:, None, None, :] + q[None]
-        wall = np.concatenate([where - lo, hi - where], axis=3)
-        idx = wall.argmin(3)
-        normal = np.concatenate([-rot, rot], axis=2)
-        add(wall.min(3).clip(-1.0, 1.0))
-        add(normal[np.arange(b)[None, :, None], np.arange(k)[None, None, :], idx])
-        add(np.partition(wall, 1, axis=3)[..., 1].clip(-1.0, 1.0))
+        if rim is None:
+            wall = np.concatenate([where - lo, hi - where], axis=3)
+            idx = wall.argmin(3)
+            normal = np.concatenate([-rot, rot], axis=2)
+            add(wall.min(3).clip(-1.0, 1.0))
+            add(normal[np.arange(b)[None, :, None], np.arange(k)[None, None, :], idx])
+            add(np.partition(wall, 1, axis=3)[..., 1].clip(-1.0, 1.0))
+        else:
+            wall, normals = rim.distances(where, gradient=True)
+            normal = normals[..., 0, :]
+            unit_normal = normal / np.maximum(
+                np.linalg.norm(normal, axis=-1, keepdims=True), 1e-8
+            )
+            add(wall[..., 0].clip(-1.0, 1.0))
+            add(-(unit_normal * rot[None]).sum(-1))
+            add(wall[..., 1].clip(-1.0, 1.0))
         # The nearest other seed and the best nearly collinear seed.
         dv = nbr[:, None, None, :, :] - q[None, :, :, None, :]
         norm = np.linalg.norm(dv, axis=4)
@@ -110,7 +130,14 @@ class Value:
     """A shared MLP followed by optimal assignment of the proposed jobs."""
 
     def __init__(
-        self, path, penalty=0.20, quality=0.50, normalise=0.0, turns=32, spread=0.0, maxjobs=18
+        self,
+        path,
+        penalty=0.20,
+        quality=0.50,
+        normalise=0.0,
+        turns=32,
+        spread=0.0,
+        maxjobs=18,
     ):
         with np.load(Path(path), allow_pickle=False) as z:
             self.mean = z["mean"]
@@ -135,8 +162,12 @@ class Value:
         n = len(jobs)
         if n < 2:
             return jobs, angles
+        rim = None
         if not region.equals(sh.box(*region.bounds)):
-            raise ValueError("This value function uses rectangular sheets")
+            from .pack import _Boundary
+            from .rim import Rim
+
+            rim = Rim(_Boundary(region, n))
         near = neighbourhood(centres)
         bins = 1 if upright else self.turns
         # The same grid of rotations suffices for identical input outlines.
@@ -152,10 +183,14 @@ class Value:
             same = np.array([i for i, s in enumerate(jobs) if s is shape])
             for start in range(0, n, self.maxjobs):
                 ss = np.arange(start, min(start + self.maxjobs, n))
-                x, h = proposal(shape, region.bounds, centres, near, ss, turn, pitch)
+                x, h = proposal(
+                    shape, region.bounds, centres, near, ss, turn, pitch, rim=rim
+                )
                 y = self.predict(x)
                 count = len(shape.slots)
-                shortfall = (1.0 - y[:, :, :count, 0]).sum(2) / max(1, count) ** self.normalise
+                shortfall = (1.0 - y[:, :, :count, 0]).sum(2) / max(
+                    1, count
+                ) ** self.normalise
                 fidelity = y[..., 2].mean(2)
                 score = shortfall + self.penalty * h - self.quality * fidelity
                 if self.spread:

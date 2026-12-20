@@ -15,7 +15,8 @@ def distance(probe, who, point, owner, radius, limit=0.46, order=7):
     """Smooth distance to other material with a compactly supported kernel.
 
     For slack s = norm(x-y)-r, return L-||relu(L-s)||_p per probe.
-    Contact at the search radius contributes zero value and zero force.
+    A disk exactly at the cutoff contributes zero. If it is the only
+    contact the derivative has a kink, where we choose zero force.
     """
     size = len(probe)
     near = cKDTree(probe).sparse_distance_matrix(
@@ -55,7 +56,8 @@ def forces(ids, rot, scale, val, n):
 
 
 class Probes:
-    def __init__(self, jobs, bounds, pitch):
+    def __init__(self, jobs, bounds, pitch, rim=None):
+        self.rim = rim
         self.lo, self.hi = np.reshape(bounds, (2, 2))
         self.n = len(jobs)
         self.pitch = pitch
@@ -73,13 +75,20 @@ class Probes:
         b = a[:, ::-1] * [1.0, -1.0]
         off = b * (r + 0.10)[:, None]
         mid = 0.48 * u + 0.52 * v
-        self.q = np.stack([u, mid, v, v + 0.25 * a, v + 0.50 * a, mid + off, mid - off], 1)
+        self.q = np.stack(
+            [u, mid, v, v + 0.25 * a, v + 0.50 * a, mid + off, mid - off], 1
+        )
         self.fixed = np.column_stack(
             (
                 np.broadcast_to(16.25 / pitch, e.shape),
                 np.array(
                     [
-                        [len(j.slots) / 5.0, j.height, j.polygon.length / 8.0, j.radii.max()]
+                        [
+                            len(j.slots) / 5.0,
+                            j.height,
+                            j.polygon.length / 8.0,
+                            j.radii.max(),
+                        ]
                         for j in jobs
                     ]
                 )[self.slot],
@@ -108,9 +117,14 @@ class Probes:
         m = q.shape[1]
         q = q.reshape(-1, 2)
         ow = np.repeat(who, m)
-        wall = np.concatenate([q - self.lo, self.hi - q], 1)
-        sides = np.argsort(wall, axis=1)[:, :2]
-        slack = np.take_along_axis(wall, sides, 1)
+        if self.rim is None:
+            wall = np.concatenate([q - self.lo, self.hi - q], 1)
+            sides = np.argsort(wall, axis=1)[:, :2]
+            slack = np.take_along_axis(wall, sides, 1)
+            axis = np.array([[1.0, 0.0], [0.0, 1.0], [-1.0, 0.0], [0.0, -1.0]])
+            normals = axis[sides]
+        else:
+            slack, normals = self.rim.distances(q, gradient=True)
         wall_active = slack < 1.10
         rim = np.minimum(slack, 1.10)
         # Another owner's marked window may ask for the opposite transfer.
@@ -118,17 +132,22 @@ class Probes:
         pocket_radius = self.rad * scale
         near, material = distance(q, ow, disks, self.ids, radii)
         conflict, apart = distance(q, ow, mid, who, pocket_radius, 0.40)
-        base = np.stack([scale, self.rad * scale * self.pitch / 4.0, self.length * scale], -1)
+        base = np.stack(
+            [scale, self.rad * scale * self.pitch / 4.0, self.length * scale], -1
+        )
         values = np.concatenate((rim, near[:, None], conflict[:, None]), axis=1)
         x = np.column_stack((self.fixed, base, values.reshape(len(who), -1)))
 
         def backward(g, dp, dr):
             k = self.fixed.shape[1]
-            ds = g[:, k] + g[:, k + 1] * self.rad * self.pitch / 4.0 + g[:, k + 2] * self.length
+            ds = (
+                g[:, k]
+                + g[:, k + 1] * self.rad * self.pitch / 4.0
+                + g[:, k + 2] * self.length
+            )
             # Wall normals point towards increasing clearance.
             h = g[:, k + 3 :].reshape(-1, 4)
-            axis = np.array([[1.0, 0.0], [0.0, 1.0], [-1.0, 0.0], [0.0, -1.0]])
-            gradient = (axis[sides] * (wall_active * h[:, :2])[..., None]).sum(1)
+            gradient = (normals * (wall_active * h[:, :2])[..., None]).sum(1)
             gradient += material(h[:, 2], dp, dr)
             offset = np.zeros_like(mid)
             stretch = np.zeros_like(pocket_radius)
@@ -178,14 +197,17 @@ class Potential(Value):
         return scalar, delta * ((np.abs(raw) < 5.0) / self.std)
 
     def bind(self, jobs, wall, pitch):
+        rim = None
         if not wall.rect:
-            raise ValueError("The continuous placement objective uses rectangular sheets")
+            from .rim import Rim
+
+            rim = Rim(wall)
         if self.mean.shape == (69,):
             from .accord import Coupled
 
-            signals = Coupled(jobs, [wall.lo, wall.hi], pitch)
+            signals = Coupled(jobs, [wall.lo, wall.hi], pitch, rim=rim)
         else:
-            signals = Probes(jobs, [wall.lo, wall.hi], pitch)
+            signals = Probes(jobs, [wall.lo, wall.hi], pitch, rim=rim)
         if len(signals.slot) == 0:
             return None
 

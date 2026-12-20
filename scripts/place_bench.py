@@ -52,7 +52,7 @@ def setting(name, folder=None, potentials=None, *, require=None):
         return None, None
     if name == "care":
         return rule("clear"), Placement(0.65, 0.0, 0.20)
-    if name == "clear":
+    if name in ("clear", "shared"):
         return rule(name), Placement(1.75, 0.0, 0.26)
     if name.startswith("value/"):
         _, net, weight, quality, norm, edge, *conditions = name.split("/")

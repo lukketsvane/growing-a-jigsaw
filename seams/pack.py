@@ -28,7 +28,9 @@ class Layout:
 def _sites(domain, n, rng):
     """Sampled centroidal relaxation gives positions, not final seams."""
     lo, hi = np.array(domain.bounds).reshape(2, 2)
-    sample = rng.uniform(lo, hi, size=(int(max(4096, 112 * n) * np.prod(hi - lo) / domain.area), 2))
+    sample = rng.uniform(
+        lo, hi, size=(int(max(4096, 112 * n) * np.prod(hi - lo) / domain.area), 2)
+    )
     sample = sample[sh.contains_xy(domain, *sample.T)]
     if len(sample) < n:
         raise ValueError("Insufficient room for the requested seed count")
@@ -45,13 +47,18 @@ class _Boundary:
         self.lo, self.hi = np.array(domain.bounds).reshape(2, 2)
         self.rect = domain.equals(sh.box(*domain.bounds))
         if not self.rect:
+            self.outline = domain
             self.scale = min(90.0, 1750.0 / max(self.hi - self.lo))
             self.offset = self.lo - 2.0
-            size = tuple(np.ceil((self.hi - self.lo + 4.0)[::-1] * self.scale).astype(int))
+            size = tuple(
+                np.ceil((self.hi - self.lo + 4.0)[::-1] * self.scale).astype(int)
+            )
             src = np.zeros(size, np.uint8)
             for curve in [domain.exterior, *domain.interiors]:
                 p = (sh.get_coordinates(curve) - self.offset) * self.scale
-                cv2.fillPoly(src, [np.rint(p).astype(np.int32)], int(curve == domain.exterior))
+                cv2.fillPoly(
+                    src, [np.rint(p).astype(np.int32)], int(curve == domain.exterior)
+                )
             self.field = (
                 cv2.distanceTransform(src, cv2.DIST_L2, 5)
                 - cv2.distanceTransform(1 - src, cv2.DIST_L2, 5)
@@ -63,7 +70,11 @@ class _Boundary:
                 p + r[:, None] - self.hi, 0.0
             )
             return 0.5 * np.sum(d * d), d, np.abs(d).sum(1)
-        u = np.clip((p - self.offset) * self.scale, 0.0, np.array(self.field.shape)[::-1] - 1.001)
+        u = np.clip(
+            (p - self.offset) * self.scale,
+            0.0,
+            np.array(self.field.shape)[::-1] - 1.001,
+        )
         a = u.astype(int)
         x, y = a.T
         s, t = (u - a).T
@@ -71,7 +82,9 @@ class _Boundary:
         b, c, d, e = f[y, x], f[y, x + 1], f[y + 1, x], f[y + 1, x + 1]
         distance = (1 - t) * ((1 - s) * b + s * c) + t * ((1 - s) * d + s * e)
         g = (
-            np.column_stack(((1 - t) * (c - b) + t * (e - d), (1 - s) * (d - b) + s * (e - c)))
+            np.column_stack(
+                ((1 - t) * (c - b) + t * (e - d), (1 - s) * (d - b) + s * (e - c))
+            )
             * self.scale
         )
         gap = np.maximum(0.0, r - distance)
@@ -86,7 +99,15 @@ def _jobs(shapes, n, rng):
 
 
 def pack(
-    shapes, domain, count, seed, upright=False, steps=210, placement=None, initial=None, refine=None
+    shapes,
+    domain,
+    count,
+    seed,
+    upright=False,
+    steps=210,
+    placement=None,
+    initial=None,
+    refine=None,
 ):
     if count < 1 or not shapes or not domain.is_valid or domain.geom_type != "Polygon":
         raise ValueError("Provide at least one piece and a connected board")
@@ -101,7 +122,9 @@ def pack(
         expected = sorted(map(id, jobs))
         jobs, angles = initial(jobs, region, centers, angles, upright, length)
         if sorted(map(id, jobs)) != expected or np.shape(angles) != (count,):
-            raise ValueError("A pose proposal must return the same shapes and one angle per site")
+            raise ValueError(
+                "A pose proposal must return the same shapes and one angle per site"
+            )
         if not np.isfinite(angles).all() or (upright and np.any(angles)):
             raise ValueError("Invalid rotation in a pose proposal")
     pts = np.concatenate([s.centers for s in jobs])
@@ -120,7 +143,9 @@ def pack(
         scale = x[:, 3]
         c = np.cos(x[:, 2])[ids]
         s = np.sin(x[:, 2])[ids]
-        local = np.column_stack((c * pts[:, 0] - s * pts[:, 1], s * pts[:, 0] + c * pts[:, 1]))
+        local = np.column_stack(
+            (c * pts[:, 0] - s * pts[:, 1], s * pts[:, 0] + c * pts[:, 1])
+        )
         delta = scale[ids, None] * local
         p = x[ids, :2] + delta
         r = scale[ids] * radii
@@ -137,7 +162,9 @@ def pack(
         weight = pressure
         force = -diff * (gap / dist)[:, None]
         for k in range(2):
-            dp[:, k] += np.bincount(i, force[:, k], len(r)) - np.bincount(j, force[:, k], len(r))
+            dp[:, k] += np.bincount(i, force[:, k], len(r)) - np.bincount(
+                j, force[:, k], len(r)
+            )
         dr += np.bincount(i, gap, len(r)) + np.bincount(j, gap, len(r))
         if contacts is not None or learned is not None:
             # Keep attraction independent of the contact penalty schedule.
@@ -150,7 +177,11 @@ def pack(
                     added += energy
                     extra += force
         dd = np.column_stack(
-            (dp, delta[:, 0] * dp[:, 1] - delta[:, 1] * dp[:, 0], (dp * local).sum(1) + dr * radii)
+            (
+                dp,
+                delta[:, 0] * dp[:, 1] - delta[:, 1] * dp[:, 0],
+                (dp * local).sum(1) + dr * radii,
+            )
         )
         grad = np.column_stack([np.bincount(ids, a, count) for a in dd.T])
         value = weight * (0.5 * gap @ gap + bound)
@@ -160,7 +191,9 @@ def pack(
         else:
             grad *= weight
         target = 1.01
-        value += 0.5 * np.sum((scale - target) ** 2) + 0.42 * np.sum((scale - scale.mean()) ** 2)
+        value += 0.5 * np.sum((scale - target) ** 2) + 0.42 * np.sum(
+            (scale - scale.mean()) ** 2
+        )
         grad[:, 3] += scale - target + 0.84 * (scale - scale.mean())
         # Weak positional spring discourages exchanging distant pieces.
         shift = x[:, :2] - ref[:, :2]
@@ -183,7 +216,9 @@ def pack(
             method="L-BFGS-B",
             jac=True,
             bounds=bounds,
-            options=dict(maxiter=max(5, int(steps * frac)), ftol=1e-9, maxcor=7, maxls=30),
+            options=dict(
+                maxiter=max(5, int(steps * frac)), ftol=1e-9, maxcor=7, maxls=30
+            ),
         )
         z = result.x.reshape(count, 4)
     # A model trained on placed shapes should first see a relaxed layout.
