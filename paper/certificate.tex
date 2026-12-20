@@ -1,0 +1,152 @@
+\section{How much can the allocation change?}\label{sec:margin}
+
+An assignment may look convincing and still depend on a single pixel at the
+base of a finger. We need a test that can fail at that pixel even when the
+end of the finger is far inside a gap. The following construction gives a
+test on the score grid, before contours are traced.
+
+\paragraph{A rooted patch.}
+Write $z_i(x)$ for the score of drawing $i$ at pixel $x$, and put
+\[
+  m_i(x)=z_i(x)-\max_{j\ne i}z_j(x).
+\]
+A positive margin means that $i$ wins outright. Cover a lattice of centres
+$v$ with overlapping footprints $B(v)$ and choose a fixed root $r_i$ for
+each drawing. All roots and footprints depend on the input, so they stay
+fixed when we perturb the scores. Set
+\begin{gather}
+  c_i(v)=\min_{x\in B(v)}m_i(x),\qquad
+  b_i^0(v)=
+  \begin{cases}
+     c_i(v), & v=r_i,\\
+     -\infty,& \text{otherwise},
+  \end{cases} \label{eq:capacity}\\
+  b_i^{t+1}(v)=\min\left\{c_i(v),\max_{u\in N[v]}b_i^t(u)\right\},
+        R_i(x)=\max_{v:\,x\in B(v)}b_i^H(v). \label{eq:route}
+\end{gather}
+Here $N[v]$ includes $v$ itself. Induction on $t$ shows that $b_i^t(v)$ is
+the largest bottleneck capacity of any path from $r_i$ to $v$ using at most
+$t$ steps. Consequently $R_i(x)>s$ precisely when a chain of overlapping
+footprints reaches $x$ with margin greater than $s$ at \emph{every} pixel
+of the chain. For $s\geq0$, two drawings cannot both reach the same pixel
+in this sense. A point path could pass through a one-pixel bridge. A chain
+of footprints has to carry the whole brush through it.
+
+\paragraph{A quota on an area.}
+Let $\mu$ be a nonnegative pixel measure of total mass at most one. For a
+field $f$ define its upper mass threshold by
+\begin{equation}
+  Q_\alpha(f,\mu)=
+  \sup\{s\in\mathbb R:\ \mu(\{x:f(x)\ge s\})\ge\alpha\}.
+  \label{eq:order}
+\end{equation}
+The value is $-\infty$ when the requested mass is inaccessible. On a
+finite grid this is a weighted order statistic. Repeated sites can be
+combined by adding their masses. In particular $Q_\alpha>0$ if and only
+if the positive sites cover at least $\alpha$.
+
+For a gap $g$ belonging to drawing $i$, let $\mu_g$ place each pixel's
+fraction of the full gap area at that pixel. Let $\nu_i$ do the same for
+the drawing itself. We require a fraction $p$ of the drawing and a fraction
+$q$ of the gap. A neighbouring drawing qualifies only if the \emph{same}
+index accounts for the required gap area. Define
+\begin{equation}
+  C_g(z)=\min\left\{Q_p(R_i,\nu_i),\
+                  \max_{j\ne i}Q_q(R_j,\mu_g)\right\}. \label{eq:paired}
+\end{equation}
+A positive value witnesses both requirements. No annotation states which
+neighbour should supply the second one.
+
+It would be tempting to certify one preferred neighbour and hold its
+identity fixed. A stronger statement follows from the treatment of ties.
+At each pixel an adversary can erase a weak win without creating a win for
+anyone else. This can be done at all weak pixels at once.
+
+\begin{proposition}[Simultaneous loss of support]\label{prop:radius}
+For a finite score grid, let $\mathcal G$ be a nonempty collection of gaps.
+Fix the roots, footprints, horizon and measures, and use strict wins.
+For every $\epsilon\geq0$,
+\begin{equation}
+ \min_{\|\Delta\|_\infty\leq\epsilon}
+   \sum_{g\in\mathcal G}\mathbf 1\{C_g(z+\Delta)>0\}
+  =\sum_{g\in\mathcal G}\mathbf 1\{C_g(z)>2\epsilon\}. \label{eq:simultaneous}
+\end{equation}
+The minimum is attained by a single perturbation. Each gap can choose its
+neighbour after the perturbation.
+\end{proposition}
+
+\begin{proof}
+A score perturbation bounded by $\epsilon$ changes every margin by at most
+$2\epsilon$. Every strict win with margin greater than $2\epsilon$
+survives. Each operation in \eqref{eq:capacity}--\eqref{eq:paired} is
+monotone in these wins at a common threshold. In particular, thresholding
+a minimum requires all its inputs to exceed the threshold, thresholding
+a maximum requires one, and thresholding $Q$ requires the specified
+mass. This gives a lower bound equal to the right-hand side.
+
+To attain the bound, leave existing ties and all wins with margin greater
+than $2\epsilon$ unchanged. At each remaining pixel, replace the largest
+and second-largest scores by their midpoint. Neither score moves by more
+than $\epsilon$, and no other score exceeds the midpoint. The set of
+strict wins for \emph{every} drawing now equals its original set of
+wins above $2\epsilon$. Applying the threshold identities through the
+entire construction gives equality, simultaneously for all gaps.
+\end{proof}
+
+For a single successful gap the exact failure radius is therefore $C_g/2$.
+For a requirement that at least $k$ gaps succeed, the radius is half the
+$k$th largest positive value, or zero if fewer than $k$ already succeed.
+No majority assumption is needed. The identity also covers a common
+retention test shared by several gaps of one drawing. It relies on
+independent per-score perturbations and on ties receiving no credit.
+It need not be tight for perturbations induced by a single change of pose,
+for a fixed tie-breaking order, or for a different downstream solver.
+
+The radius is in score units. Rescaling every score by a positive constant
+rescales the radius but leaves the partition unchanged. We therefore
+separate the sign test from any comparison of margin sizes across models.
+The proposition concerns the fixed digital grid. Reassigning fragments,
+smoothing contours or removing material can invalidate a witness. We
+measure the exported drawing separately.
+
+\paragraph{Location error.}
+There is a way to ask the same question in millimetres. Let $D_d(x)$
+contain the grid points within distance $d$ of $x$, including $x$. At each
+pixel allow any convex combination of the \emph{whole} score vectors at
+these points, followed by an additive error of at most $\epsilon$ per
+score. The combination weights are common to all candidates at that
+pixel. They may vary independently between pixels. Replace the input to
+\eqref{eq:capacity} by
+\begin{equation}
+  m_i^{d}(x)=\min_{y\in D_d(x)}m_i(y).
+  \label{eq:location}
+\end{equation}
+Call the resulting value $C_g^d$.
+
+\begin{corollary}\label{cor:space}
+Under these joint errors, the minimum number of surviving gaps is
+$\sum_g \mathbf 1\{C_g^{d}>2\epsilon\}$.
+\end{corollary}
+\begin{proof}
+The smallest margin between $i$ and any one rival over the convex
+combinations is attained at a supplied vector, since the score difference
+is linear. Taking the minimum over rivals and adding the worst score
+error gives $m_i^d(x)-2\epsilon$. If a strict winner can lose, a segment
+inside the allowed set joins the original score vector to a vector where
+its margin is nonpositive. At the first zero on this segment the top
+score is tied. We may choose this tie independently at each such pixel.
+The proof of Proposition~\ref{prop:radius} now applies.
+\end{proof}
+
+With no additive error, the entire survival curve can be computed without
+sweeping $d$. Give each strict winner the distance to the nearest pixel it
+does not win strictly, and give every other label zero. Run
+\eqref{eq:capacity}--\eqref{eq:paired} once with those distances in place
+of margins. Thresholding the result at $d$ is exactly the test in
+Corollary~\ref{cor:space}. This follows by thresholding the distance
+transform before the first minimum. On the finite grid a win survives
+exactly when that distance exceeds $d$. A winner of the entire grid gets
+infinite distance. This construction ignores the exterior of the board.
+It is invariant to positive rescaling and estimates no physical cutting
+tolerance. In particular it allows mutually inconsistent local motions,
+which a rigid translation would forbid.

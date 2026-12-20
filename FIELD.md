@@ -3,8 +3,8 @@
 This study is separate from the experiment in PROTOCOL.md. That experiment
 starts with 100 pieces that already tile the board. Here we start with the
 input shapes, before a single seam has been drawn. The new network predicts
-an ownership score at every candidate location. It never trains on a finished
-puzzle or on an answer from the verifier.
+an ownership score at every candidate location. The allocator trains on input drawings alone. A separate pose experiment
+uses measured outcomes from a frozen allocator and a vector verifier.
 
 ## Development
 
@@ -30,3 +30,30 @@ This is an experimental log. A separate frozen protocol will specify the
 final comparisons, diagnostic measures, seeds and test families before final
 evaluation. Development images used for web design cannot serve as blind
 proof of generalization to new shapes.
+
+## Simultaneous support
+
+A gap succeeds on the training grid only if enough original material can be
+reached from the source and enough negative space can be reached from one
+other drawing. At an ambiguous pixel no drawing gets a strict win. This
+convention makes it possible to give one perturbation that removes *all*
+removable wins without adding any. The resulting formula counts surviving
+claims under bounded errors without fixing the winning neighbour in advance.
+See [the derivation](paper/certificate.tex) and [the independent small-grid
+oracle](tests/test_certificate.py).
+
+With the square synthetic packs and corridor inputs already prepared, run
+
+```bash
+python -m scripts.integrals
+python -m scripts.train_routes --out work/survival --graph --trials risk-point risk-local risk risk-clean --seeds 1441
+python -m scripts.per_gap --split valid-3 --model point=work/survival/risk-point-1441.npz risk=work/survival/risk-1441.npz --out work/survival/dev.csv
+```
+
+Omit `--graph` on CPU. The CSV follows each window through the grid, a
+connected support test, and the final SVG. Each score is in units of its
+own representation. The grid guarantee does not apply to a traced polygon.
+The arm length, feature width, material and cutting process still matter.
+The `certified` training-log column is an older 12-of-15 donor diagnostic.
+Use `routed` in the CSV for the paired area test, and `success` for the
+separate export measurement.
