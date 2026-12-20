@@ -26,6 +26,11 @@ class Setting:
     through: bool = False
     support: str = ""
     risk: bool = False
+    spectrum: bool = False
+    disk: float = 0.0
+    extra: float = 0.28
+    tip: int = 0
+    independent: bool = True
     spread: float = 0.0
     gap_fraction: float = 0.83
     gap_band: float = 0.096
@@ -348,6 +353,57 @@ VARIANTS.update({"line-" + k: replace(v, prior=1) for k, v in RISKS.items()})
 VARIANTS.update({"bare-" + k: replace(v, prior=0) for k, v in RISKS.items()})
 
 
+# Exact integration over thresholds. The coefficient couple is the fraction
+# of the paired utility replaced by its donor-only counterpart.
+SPECTRUM = replace(
+    RISK,
+    risk=False,
+    spectrum=True,
+    target=0.024,
+    gap_band=0.18,
+    ink_band=0.075,
+    temperature=0.046,
+    gap_weight=0.60,
+    ink_weight=0.19,
+    hinge=0.45,
+    weight=0.22,
+    couple=0.22,
+    cool=True,
+)
+SPECTRA = {
+    "sweep": SPECTRUM,
+    "sweep-pair": replace(SPECTRUM, couple=0.0),
+    "sweep-shared": replace(SPECTRUM, independent=False),
+    "sweep-exact": replace(SPECTRUM, couple=0.0, hinge=0.0, weight=0.22),
+    "sweep-alone": replace(SPECTRUM, weight=0.0),
+    "sweep-narrow": replace(SPECTRUM, ink_band=0.035, gap_band=0.075),
+    "sweep-point": replace(SPECTRUM, support="point", operator="point"),
+    "sweep-local": replace(SPECTRUM, support="local", operator="local"),
+    "sweep-raw": replace(SPECTRUM, weight=0.0, support="point"),
+    "sweep-free": replace(SPECTRUM, fraction=0.86, ink_band=0.10, ink_weight=0.125),
+    "sweep-open": replace(SPECTRUM, fraction=0.865, ink_band=0.11, weight=0.41, gap_weight=1.1),
+    "sweep-late": replace(SPECTRUM, target=0.011, hinge=0.30),
+    "sweep-budget": replace(SPECTRUM, cool=False, target=0.040),
+}
+VARIANTS.update(SPECTRA)
+VARIANTS.update({"bare-" + k: replace(v, prior=0) for k, v in SPECTRA.items()})
+
+
+DISK = replace(RISK, disk=1.10)
+DISKS = {
+    "disk": DISK,
+    "disk-sharp": replace(DISK, disk=1.0, extra=0.05),
+    "disk-wide": replace(DISK, disk=1.18, extra=0.40),
+    "disk-tip": replace(DISK, tip=1),
+    "disk-long": replace(DISK, tip=2),
+    "disk-joint": replace(DISK, tip=1, weight=0.0),
+    "disk-plus": replace(DISK, tip=1, weight=0.38, fraction=0.86, gap_weight=0.95),
+    "disk-sweep": replace(SPECTRUM, disk=1.1),
+    "disk-taper": replace(SPECTRUM, disk=1.1, tip=1),
+}
+VARIANTS.update(DISKS)
+
+
 def objective(scores, x, owner, sites, spec, coeff, orientation=0.0, progress=1.0):
     """Same criterion for amortized training and single-instance optimization."""
     vector = objectives(scores, x, owner, sites, "joint")
@@ -413,7 +469,11 @@ def train(args, train_set, dev, trial, seed, integrals=None):
     def backward(x, owner, sites, orientation, progress, *areas):
         scores = predict(net, x, amp=amp)
         loss = objective(scores, x, owner, sites, spec, coeff, orientation, progress)
-        if areas and spec.risk:
+        if areas and spec.spectrum:
+            from scripts.spectrum import rank_loss
+
+            loss = loss + rank_loss(scores, x, spec, progress, *areas)
+        elif areas and spec.risk:
             from scripts.survival import paired_risk
 
             loss = loss + paired_risk(scores, x, spec, progress, *areas)
@@ -526,8 +586,15 @@ def main():
     if any(VARIANTS[t].support for t in args.trials):
         from scripts.area import Integrals
 
-        integrals = Integrals(args.root / f"train-{args.side}", args.device)
-        if len(integrals.ink) != train_set.n:
+        if any(VARIANTS[t].spectrum for t in args.trials):
+            if any(not VARIANTS[t].spectrum and VARIANTS[t].support for t in args.trials):
+                parser.error("Use separate runs for sparse and dense ink measures")
+            from scripts.spectrum import Sparse
+
+            integrals = Sparse(args.root / f"train-{args.side}", args.device)
+        else:
+            integrals = Integrals(args.root / f"train-{args.side}", args.device)
+        if len(integrals.owner) != train_set.n:
             parser.error("Training and quadrature packs differ")
     for seed in args.seeds:
         for trial in args.trials:
