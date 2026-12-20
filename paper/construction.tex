@@ -1,0 +1,37 @@
+\section{How far can the scores move?}\label{certificate}
+
+Fix the board, roots, path families and pixel areas. A grid pass for
+gap $g$ requires a strict path win for drawing $i$ over at least 90\%
+of its visible ink and for a single other drawing over at least
+75\% of the full window. Let $A_g(z,s)$ denote the result when a
+win requires $R_j(x)>s$. Pixels outside the board earn no credit.
+
+\showplate{radius}{At left, lowering the leading score by .03 and
+raising its rival by .03 at the red column disconnects the grey
+pixels. Scores inside the window stay fixed. At right, the exact
+worst-case counts on 3,693 windows for the two fits from seed 1441.}{radius}
+
+\begin{proposition}
+For any nonempty finite set of windows and any $\epsilon\ge0$,
+independent changes to the scores satisfy
+\begin{equation}
+ \min_{\|\Delta\|_\infty\le\epsilon}
+ \sum_g A_g(z+\Delta,0)=\sum_g A_g(z,2\epsilon).
+\end{equation}
+\end{proposition}
+\begin{proof}
+A margin changes by at most $2\epsilon$. Every path above that
+threshold remains a strict win, so the right side is a lower bound.
+
+At each pixel with a unique winner and margin at most $2\epsilon$,
+move the two leading scores to their midpoint. Leave the other
+scores and all existing ties alone. Each change is within budget.
+At a changed pixel no class wins. Elsewhere the strict wins are
+precisely the old wins above $2\epsilon$. Thus every admissible
+path passes exactly when it exceeded the threshold. This single
+perturbation attains the bound for all windows at once.
+\end{proof}
+
+\detail{A common error budget in score units depends on model scale.
+The claim ends at the grid. Tracing, width tests and physical tolerances
+require separate measurements.}

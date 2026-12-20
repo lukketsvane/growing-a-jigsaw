@@ -1,0 +1,32 @@
+{
+  "arm-clean-1441.npz": {
+    "frozen": "3aad6367c2d91ea9975a39edd9b110ed6d78be5027bbe1aab84d3065ef3c3c1d",
+    "refit": "8a480e5ed7dcfcfcc67af7dab41c4ec492f34485c2265a25b5ed00377fd1be43",
+    "deterministic": "644f3801fa727a42e5c5295907f2ca138ef40aa2140650834b30ca3d8b5a76c0"
+  },
+  "arm-clean-2557.npz": {
+    "frozen": "e145db596ce598645452906c5a6683c21d9b807825517e9a1e741e1a6faa3abb",
+    "refit": "e145db596ce598645452906c5a6683c21d9b807825517e9a1e741e1a6faa3abb",
+    "deterministic": "3061469252efac3bcb08a93d65c772ba99905769c03618e3d7344b3374961df6"
+  },
+  "arm-clean-7993.npz": {
+    "frozen": "391e99e181dcad8a6eed015cf41cd3eba3437599f4683e9ec55890e77dcc7312",
+    "refit": "aa3b6bac8d87a7e1a520b0d5fb5a73bcdbbf546590680d32c246eceeb22681ca",
+    "deterministic": "22539347c4595862933956772923c5e1c6aec804f43fc7d95073f307876ad10f"
+  },
+  "arm-point-1441.npz": {
+    "frozen": "4987e95efc0d68e4e89c5a861ffc37094a1542205c291ed4656c484e8e05d9ca",
+    "refit": "3966c052021efd49f8817fc751afbc7530ecd30de2eeaefaec4fbdf72c96f76d",
+    "deterministic": "27f098eae49de789cccd02985aee9b59567097a6c7bbcbc695351e19796daf25"
+  },
+  "arm-point-2557.npz": {
+    "frozen": "4307638864c5297407e0ec661f9572b578ffe3c033797c2fb8f4059386a3ad46",
+    "refit": "c9fe829f2b6d21210f3f6f82139dfa3a220c022bfcfbe0c41805efc0e5127f58",
+    "deterministic": "c240ce318ef14c96188419ae35e5825c46ee30510828324308d68c8bbb855077"
+  },
+  "arm-point-7993.npz": {
+    "frozen": "aa6bfb7f7ac11132a8ea906309f38c8d6c1c06c773db9531318300503410eb81",
+    "refit": "aa6bfb7f7ac11132a8ea906309f38c8d6c1c06c773db9531318300503410eb81",
+    "deterministic": "f5859e34b79e0107ec5b9a1e0e9f83b5862e81c353ff60097756d3db13479ab5"
+  }
+}

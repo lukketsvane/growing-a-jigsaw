@@ -1,0 +1,22 @@
+\section{When does a gap count?}
+
+A pixel belongs to the highest-scoring piece. An isolated patch of
+winning pixels can disappear when the software fits a continuous outline.
+
+\showplate{handover}{The red outline marks a single gap. In the first row the blue island
+has no route to the root (circle). The second model gives the same
+piece a bridge. Both rows use the same nine drawings in the same poses.}{handover}
+
+\paragraph{The test.}
+Let $S_i$ be a placed silhouette, $P_i$ its final piece and $W_g$
+a narrow window along a recess of $S_i$. We infer the window from
+the outline. Let $|A|$ denote area. A success requires
+\begin{equation}
+ \frac{|S_i\cap P_i|}{|S_i|}\ge .90,\qquad
+ \max_{j\ne i}\frac{|W_g\cap P_j|}{|W_g|}\ge .75.
+ \label{eq:test}
+\end{equation}
+The maximum comes \emph{after} taking areas. Two neighbours that each
+occupy half the gap fail. Both pieces must also pass a width test. Insetting each piece by 0.125\,mm and
+then by a further 1.5\,mm must leave one connected polygon at each
+step. Expanding the last core by 3.5\,mm must cover the first inset.

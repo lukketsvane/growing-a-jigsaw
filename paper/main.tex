@@ -1,0 +1,104 @@
+% !TeX program = xelatex
+\documentclass[11pt,twoside]{article}
+\usepackage[paperwidth=165mm,paperheight=239mm,inner=15.9mm,outer=8mm,top=14.2mm,bottom=15mm,headheight=12pt,headsep=6pt]{geometry}
+\usepackage{amsmath,amsthm}
+\usepackage{fontspec}
+\setmainfont[Path=fonts/,UprightFont=*-Regular.ttf,ItalicFont=*-Italic.ttf,
+  BoldFont=*-SemiBold.ttf,BoldItalicFont=*-Italic.ttf,Ligatures=TeX]{CrimsonPro}
+\usepackage{unicode-math}
+\setmathfont{latinmodern-math.otf}[Scale=.886]
+\usepackage{graphicx,booktabs,caption,fancyhdr,titlesec,enumitem}
+\usepackage{xcolor}
+\definecolor{sea}{HTML}{244B95}
+\definecolor{rust}{HTML}{9C3F21}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=sea,citecolor=black,
+  pdfauthor={Iver Finne},pdftitle={Learning to grow jigsaws from silhouettes}}
+\urlstyle{same}
+\newcommand{\repo}{https://github.com/lukketsvane/growing-a-jigsaw}
+\newcommand{\demo}{https://lukketsvane.github.io/growing-a-jigsaw/}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\renewcommand{\qedsymbol}{\rule{.52em}{.52em}}
+\setlength{\parindent}{1.05em}
+\setlength{\parskip}{0pt}
+\pagestyle{fancy}\fancyhf{}
+\newcommand{\running}{\fontsize{8.6}{10}\selectfont}
+\fancyhead[LE,RO]{\running\thepage}
+\fancyhead[LO]{\running\nouppercase{\leftmark}}
+\fancyhead[RE]{\running Growing a jigsaw}
+\renewcommand{\headrulewidth}{.35pt}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\titleformat{\section}[block]{\bfseries\fontsize{15.8}{17.2}\selectfont}
+  {\thesection}{.8em}{}[\vspace{.15ex}{\titlerule[.5pt]}]
+\titlespacing*{\section}{0pt}{1.25ex plus .6ex minus .3ex}{.85ex}
+\titleformat{\subsection}{\bfseries\fontsize{13.6}{15.3}\selectfont}
+  {\thesubsection}{.7em}{}
+\titlespacing*{\subsection}{0pt}{1.4ex plus .25ex}{.3ex}
+\titleformat{\paragraph}[runin]{\itshape}{}{0pt}{}
+\titlespacing{\paragraph}{0pt}{.85ex plus .4ex minus .3ex}{.5em}
+\newcommand{\bodytype}{\fontsize{13.4}{15.7}\selectfont}
+\newcommand{\smalltype}{\fontsize{11.3}{13.1}\selectfont}
+\DeclareCaptionFont{plate}{\smalltype}
+\captionsetup{font=plate,labelfont=it,justification=justified,singlelinecheck=false,hypcap=false,
+  labelsep=period,skip=5pt}
+\setlist{itemsep=1pt,topsep=2pt,leftmargin=1.6em}
+\setlength{\textfloatsep}{9pt plus 3pt minus 1pt}
+\setlength{\floatsep}{9pt plus 3pt minus 1pt}
+\setlength{\intextsep}{10pt plus 2pt minus 1pt}
+\renewcommand{\topfraction}{.9}
+\renewcommand{\bottomfraction}{.85}
+\renewcommand{\textfraction}{.06}
+\renewcommand{\floatpagefraction}{.83}
+\setcounter{topnumber}{2}
+\setcounter{bottomnumber}{1}
+\emergencystretch=1.6em
+\widowpenalty=9000\clubpenalty=9000
+\raggedbottom
+\newcommand{\plate}[3]{\begin{figure}[tbp]\centering
+  \includegraphics[width=\linewidth]{fig/#1.pdf}
+  \caption{#2}\label{fig:#3}\end{figure}}
+\newcommand{\mnote}[1]{{\smalltype #1}}
+\newcommand{\opening}{%
+  \thispagestyle{empty}
+  \noindent{\bfseries\fontsize{23}{23.6}\selectfont
+    Learning to grow jigsaws\\from silhouettes\par}
+  \vspace{-6pt}\noindent\rule{\textwidth}{.8pt}\par\vspace{2pt}
+  \noindent Iver Finne\hfill\mnote{\href{\repo}{Source and weights}\quad
+    \href{\demo}{Interactive examples}}\par\vspace{9pt}}
+\newcommand{\showplate}[3]{\par\addvspace{9pt}
+  \noindent\begin{minipage}{\linewidth}
+  \centering\includegraphics[width=\linewidth]{fig/#1.pdf}
+  \captionof{figure}{#2}\label{fig:#3}\end{minipage}\par\addvspace{8pt}}
+\newcommand{\detail}[1]{\par\medskip\noindent{\smalltype #1\par}}
+\begin{document}
+\bodytype
+\setlength{\abovedisplayskip}{5pt plus 2pt minus 1pt}
+\setlength{\belowdisplayskip}{5pt plus 2pt minus 1pt}
+\setlength{\abovedisplayshortskip}{3pt plus 2pt}
+\setlength{\belowdisplayshortskip}{4pt plus 2pt}
+\opening
+\input{abstract}
+\clearpage
+\input{support}
+\clearpage
+\input{field}
+\clearpage
+\input{pose}
+\clearpage
+\input{primary}
+\clearpage
+\input{comparisons}
+\clearpage
+\input{transfer}
+\clearpage
+\input{example}
+\clearpage
+\input{construction}
+\clearpage
+\input{proof}
+\clearpage
+\input{training}
+\clearpage
+\input{discussion}
+\end{document}

@@ -1,0 +1,56 @@
+Ten rock drawings, ten copies each
+
+In the order of the input strip in Figure 8. The drawings were traced,
+scaled, packed and adapted to shared contours by Iver Finne. All 10
+records come from the Swedish Rock Art Research Archives (SHFA).
+Each credit below refers to both versions of this puzzle.
+
+01  data/rock/30.svg  anthropomorph-14  Assleröd Askum / Askum 15:4
+Broström, Sven-Gunnar och Ihrestam, Kenneth / Stiftelsen för dokumentation av Bohusläns hällristningar (via SHFA / University of Gothenburg)
+https://shfa.dh.gu.se/image/122267
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+
+02  data/rock/16.svg  acrobat_dancer-01  Lommeland Håltane / Lommeland 57:1
+Stiftelsen för dokumentation av Bohusläns hällristningar (via SHFA / University of Gothenburg)
+https://shfa.dh.gu.se/image/137039
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+
+03  data/rock/24.svg  anthropomorph-08  Skådene Bro / Bro 15:1
+Andersson, Tommy och Toreld, Andreas / Stiftelsen för dokumentation av Bohusläns hällristningar (via SHFA / University of Gothenburg)
+https://shfa.dh.gu.se/image/109865
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+
+04  data/rock/33.svg  bird-01  Bodalen Tanum / Tanum 474:3
+Andersson, Tommy och Toreld, Andreas / Stiftelsen för dokumentation av Bohusläns hällristningar (via SHFA / University of Gothenburg)
+https://shfa.dh.gu.se/image/130300
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+
+05  data/rock/13.svg  bronze_age_ship-14  Mörk Hogdal / Hogdal 211:1
+Broström, Sven-Gunnar och Ihrestam, Kenneth / Botark (via SHFA / University of Gothenburg)
+https://shfa.dh.gu.se/image/112165
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+
+06  data/rock/51.svg  sun_wheel-01  Bärby Svarteborg / Svarteborg 6:1
+Andersson, Tommy och Toreld, Andreas / Stiftelsen för dokumentation av Bohusläns hällristningar (via SHFA / University of Gothenburg)
+https://shfa.dh.gu.se/image/130026
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+
+07  data/rock/32.svg  anthropomorph-16  Ståleröd Askum / Askum 24:1
+Broström, Sven-Gunnar och Ihrestam, Kenneth / Stiftelsen för dokumentation av Bohusläns hällristningar (via SHFA / University of Gothenburg)
+https://shfa.dh.gu.se/image/122280
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+
+08  data/rock/04.svg  bronze_age_ship-05  Assleröd Askum / Askum 700:1
+Broström, Sven-Gunnar och Ihrestam, Kenneth / Stiftelsen för dokumentation av Bohusläns hällristningar (via SHFA / University of Gothenburg)
+https://shfa.dh.gu.se/image/122326
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+
+09  data/rock/22.svg  anthropomorph-06  Tegneby Tanum / Tanum 48:1
+RockCare / SHFA (via SHFA / University of Gothenburg)
+https://shfa.dh.gu.se/image/109757
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+
+10  data/rock/02.svg  bronze_age_ship-03  Björke Skee / Skee 602:2
+Broström, Sven-Gunnar / Botark (via SHFA / University of Gothenburg)
+https://shfa.dh.gu.se/image/113340
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/

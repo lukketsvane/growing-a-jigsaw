@@ -1,0 +1,20 @@
+\section{Placing several drawings}
+
+\showplate{positions}{Three boats, three people and three animals.
+Grey shows how much of each drawing stays with its piece. Red marks
+the failed openings. This illustration uses a single allocator in all three layouts.}{positions}
+
+\noindent A gap facing the edge of the sheet has fewer possible neighbours.
+We predict the result of a cut while the drawings can still move.
+
+A first network scores a drawing at each site and angle. We keep the
+best angle for each pair and solve a minimum-cost assignment. After
+contact packing, a second network samples seven points along and beside
+each gap. It estimates the probability of success from nearby material,
+competing openings and the rim. Differentiating those estimates moves
+both the drawing and its neighbours.
+
+The two predictors learn from exported cuts on 1,792 synthetic sheets,
+with 256 more for validation. The geometric control has the same sites,
+32 angles and iteration limits, or angle zero for upright sheets. It uses clearance, attraction to other
+pieces and separation of rival openings.

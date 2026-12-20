@@ -1,0 +1,39 @@
+\section{Larger sheets and new outlines}
+
+We trained on nine-piece squares. The first three groups below use
+the same library of 72 test outlines on larger sheets. The last two draw from
+40 archive tracings held out of training. Each mixed sheet uses
+ten copies of each of ten figures.
+
+\begin{center}\smalltype
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+& Sheets & \multicolumn{2}{c}{As grown} & \multicolumn{2}{c}{After edits}\\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Sheet and piece count & With gaps & Geom. & Learned & Geom. & Learned\\
+\midrule
+Square, 36 & 36/36 & 83.6 & 87.2 & 90.9 & 93.5\\
+Curved, 36 & 16/16 & 85.5 & 89.0 & 92.5 & 95.0\\
+Square, 100 & 23/24 & 86.4 & 90.3 & 93.2 & 95.9\\
+One rock figure, 9 & 35/40 & 78.7 & 77.7 & 87.7 & 85.2\\
+Ten rock figures, 100 & 16/16 & 82.5 & 85.0 & 93.4 & 94.5\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\noindent Entries give mean success in per cent. Both placement
+rules use the same path network. Repeating one rock figure was the
+only group where learned placement reduced the mean. An optional edit moves a shared
+edge to fill a missed window. We revert the batch if a previous
+success or a passing width is lost on export.
+
+\showplate{narrow}{Piece 12 on sheet 724000. The pale blue region
+lies within 3.5\,mm of the dark core. The first inset extends beyond it
+at the tip. Even this small red area fails the width test.}{narrow}
+
+\paragraph{Six tips at the rim.}
+All 16 mixed rock-art sheets passed every width check with geometric
+placement. Learned placement passed 13. Each of the three remaining
+sheets had two pieces meeting near a corner. Their cores stayed
+connected, but as much as 0.292\,mm$^2$ of the inset lay out of reach.
+These are digital tests. We have no measurements of breakage in wood.

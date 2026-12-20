@@ -9,9 +9,10 @@
   <link rel="icon" type="image/svg+xml" href="assets/figure.svg">
   <link rel="preload" href="fonts/CrimsonPro-Bold.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/figure-branches-9.json?v=limbs2" as="fetch" crossorigin>
-  <link rel="stylesheet" href="style.css?v=farlei1">
-  <script type="module" src="main.js?v=limbs2"></script>
+  <link rel="stylesheet" href="style.css?v=paper1">
+  <script type="module" src="main.js?v=paper2"></script>
   <script type="module" src="gallery.js?v=farlei1"></script>
+  <script type="module" src="hundred.js?v=paper1"></script>
 </head>
 <body>
   <svg aria-hidden="true" width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg">
@@ -34,7 +35,7 @@
       <h1>Growing a jigsaw</h1>
       <p class="author">Iver Finne</p>
       <nav aria-label="Research">
-        <a href="https://github.com/lukketsvane/growing-a-jigsaw/blob/main/FIELD.md" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#paper"/></svg>Method</a>
+        <a href="paper.pdf" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#paper"/></svg>Paper</a>
         <a href="https://github.com/lukketsvane/growing-a-jigsaw" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#git"/></svg>GitHub</a>
         <a href="https://github.com/lukketsvane/growing-a-jigsaw/blob/main/weights/README.md" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#down"/></svg>Weights</a>
       </nav>
@@ -101,7 +102,7 @@
             </div>
           </div>
           <label class="pattern">
-            <select id="pattern" aria-label="Pattern"><option value="branches">Branches</option><option value="tabs">Tabs</option><option value="grown">Grown</option></select>
+            <select id="pattern" aria-label="Pattern"><option value="branches">Branches</option><option value="tabs">Tabs</option><option value="grown">Grown</option><option value="paper">Paper</option></select>
             <svg aria-hidden="true"><use href="#chevron"/></svg>
           </label>
           <button type="button" id="generate"><svg aria-hidden="true"><use href="#turn"/></svg><span>Grow</span></button>
@@ -117,9 +118,50 @@
         <div class="captions" aria-hidden="true"><i>Silhouette</i><i>Placement</i><i>Neighbour</i><i>Shared edges</i></div>
         <figcaption><i>Figure 1.</i> The blue piece grows into the space between the legs.</figcaption>
       </figure>
-      <h2>What counts as a gap?</h2>
-      <p>We measure the final vector outlines after smoothing. A gap counts when one neighbour fills at least three quarters of its area.</p>
-      <div id="results"></div>
+      <h2>Which gaps survive?</h2>
+      <p>One neighbour must fill at least 75% of the marked gap. The owner must keep at least 90% of its drawing. Both pieces must pass a width test. We measure the exported SVG. A wide piece can still slide free.</p>
+      <p>On 119 nine-piece sheets, training on connected paths raised mean success from 55.7% to 65.3% at fixed positions. With the same allocator, learned placement raised it from 76.3% to 81.2% over geometric placement. <a href="https://github.com/lukketsvane/growing-a-jigsaw/tree/main/results/study">See all 252 sheets and the controls.</a></p>
+      <section id="hundred" class="edition">
+        <h2>Ten drawings, a hundred pieces</h2>
+        <p>Choose a gap on the sheet. The details show how much of it a single neighbour fills. Use the arrows to find cuts that change the result.</p>
+        <figure>
+          <div class="bar hundred-bar" role="group" aria-label="Compare two cuts">
+            <button type="button" data-pair="edits" aria-pressed="true">Local edits</button>
+            <button type="button" data-pair="loss" aria-pressed="false">Training loss</button>
+            <div class="stepper">
+              <button type="button" id="back-gap" aria-label="Previous changed gap" title="Previous changed gap" disabled>←</button>
+              <button type="button" id="next-gap" aria-label="Next changed gap" title="Next changed gap" disabled>→</button>
+            </div>
+          </div>
+          <div id="pair-proof" aria-busy="true">
+            <div class="whole-sheet">
+              <img id="sheet-image" alt="A hundred pieces grown from ten rock drawings on a square sheet." width="780" height="780" loading="lazy" src="assets/hundred/grown.svg">
+              <svg id="selector" role="group" tabindex="0" aria-label="Select a gap. Use the arrow keys to visit all 240 gaps." viewBox="0 0 304.8 304.8">
+                <g id="probes"></g>
+                <rect id="inset-box" x="0" y="0" width="46" height="46" visibility="hidden"></rect>
+              </svg>
+            </div>
+            <div class="detail-pair">
+              <div class="detail">
+                <svg aria-hidden="true" id="crop-a" viewBox="0 0 46 46">
+                  <image x="0" y="0" width="304.8" height="304.8"/>
+                  <path/>
+                </svg>
+                <div><i id="label-a">As grown</i><span id="value-a"></span></div>
+              </div>
+              <div class="detail">
+                <svg aria-hidden="true" id="crop-b" viewBox="0 0 46 46">
+                  <image x="0" y="0" width="304.8" height="304.8"/>
+                  <path/>
+                </svg>
+                <div><i id="label-b">Edited</i><span id="value-b"></span></div>
+              </div>
+            </div>
+          </div>
+          <p id="reading" role="status" aria-live="polite">Sheet 724004 · 304.8 mm square</p>
+          <figcaption><i>Figure 2.</i> <span id="comparison">The grown sheet passes 204 of 240 openings. Local edits recover 23 more.</span> Navy marks retained ink. Pale marks show openings whose result changes. The red outline marks the measured gap. <a href="https://github.com/lukketsvane/growing-a-jigsaw/tree/main/examples/hundred">SVG files, measurements and artists’ credits</a></figcaption>
+        </figure>
+      </section>
       <section id="innsegling" class="edition">
         <h2>A ship inside an animal</h2>
         <p>Five people stand in a ship. The ship is a puzzle of 42 pieces. Put it back into the animal and the count rises to 314. A single cut around the hull belongs to both drawings.</p>
@@ -133,12 +175,12 @@
             <button type="button" aria-pressed="false" data-view="deck">Ship</button>
             <button type="button" aria-pressed="false" data-view="macro">Detail</button>
           </div>
-          <figcaption><i>Figure 2.</i> <i>Innsegling.</i> We placed 23 figures and grew the surrounding pieces with the network. A geometric search fitted the joints. The wood, light and pigment are simulated from the exported contours. <a href="https://github.com/lukketsvane/growing-a-jigsaw/tree/main/examples/innsegling">Cut files and sources</a></figcaption>
+          <figcaption><i>Figure 3.</i> <i>Innsegling.</i> We placed 23 figures and grew the surrounding pieces with the network. A geometric search fitted the joints. The wood, light and pigment are simulated from the exported contours. <a href="https://github.com/lukketsvane/growing-a-jigsaw/tree/main/examples/innsegling">Cut files and sources</a></figcaption>
         </figure>
       </section>
       <section id="farlei" class="edition">
         <h2>How many ways does the line close?</h2>
-        <p>Turn one figure. Its whole group of pieces turns with it. The wood still fits, but now the line may break. The aim is to follow one line through every group.</p>
+        <p>Turn one figure. Its whole group of pieces turns with it. The edges still match, but the line may break. The aim is to follow one line through every group.</p>
         <figure>
           <div class="bar routes">
             <label class="arrange">
@@ -165,13 +207,14 @@
             <span id="solved" role="status" aria-live="polite">19 groups · 314 pieces</span>
             <button type="button" id="restart" disabled>Reset</button>
           </div>
-          <figcaption><i>Figure 3.</i> <i>Farlei.</i> Each group has six interchangeable edges and two ends of a printed line. In the compact 314-piece arrangement there are 72 closed routes before assigning the individual groups. <a href="https://github.com/lukketsvane/growing-a-jigsaw/tree/main/examples/farlei">Counting argument, artwork and cuts</a></figcaption>
+          <figcaption><i>Figure 4.</i> <i>Farlei.</i> Each group has six interchangeable edges and two ends of a printed line. In the compact 314-piece arrangement there are 72 closed routes before assigning the individual groups. <a href="https://github.com/lukketsvane/growing-a-jigsaw/tree/main/examples/farlei">Counting argument, artwork and cuts</a></figcaption>
         </figure>
         <p>Both examples use adapted rock art drawings from the <a href="https://shfa.dh.gu.se/">Swedish Rock Art Research Archives</a>. The credits with each drawing name the original recorders. These two examples were composed for the project and kept apart from the transfer test.</p>
       </section>
       <details class="notes">
         <summary>About your drawing</summary>
         <p>Draw over the example to replace it. Choose <em>Add shape</em> to keep the current drawing and open a fresh page. Switch between thumbnails to edit the set. All the drawings grow into one puzzle. You can also import dark shapes on white or transparency. Separate marks become separate motifs. Holes fill in. Use <em>Show seeds</em> to compare the original contours. Blue marks the pieces closest to the original drawing. Select any piece to see its outline. <em>Lift</em> lays out all the pieces at individual scales. Use <em>Branches</em> for curled joints, <em>Tabs</em> for round ones or <em>Grown</em> for the shared edges before joints are added.</p>
+        <p>Choose <em>Paper</em> for the learned placement and path model from the study. Its blue pieces have the strongest overlap with the original drawings. The other three styles use the earlier design model and can preserve selected outlines. <a href="https://github.com/lukketsvane/growing-a-jigsaw/blob/main/REPRODUCE.md">Run the paper model on your files.</a></p>
         <p>Your files stay in this browser. The first new pattern downloads the geometry tools. For a different board outline, dimensions or more pieces, use the <a href="https://github.com/lukketsvane/growing-a-jigsaw#make-a-puzzle">Python version</a>.</p>
         <p id="measure"></p>
         <p class="credits">The three starting drawings adapt earlier PetroNet masks. The figure and boat are after Sven-Gunnar Broström and Kenneth Ihrestam, Stiftelsen för dokumentation av Bohusläns hällristningar. The animal is after Johannes Bøe, Universitetet i Bergen. We smoothed the outer contours and filled the holes. <a href="https://shfa.dh.gu.se/image/127605">Figure</a>, <a href="https://shfa.dh.gu.se/image/127610">boat</a> and <a href="https://shfa.dh.gu.se/image/134420">animal</a> via SHFA, University of Gothenburg, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>

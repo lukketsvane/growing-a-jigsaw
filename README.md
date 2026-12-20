@@ -2,20 +2,69 @@
 
 *Iver Finne*
 
-Draw the figure on the left. When the pieces meet, who gets the space
-between its feet? The network learns to give that space to one neighbour
-that can reach it. It trains on silhouettes, with no finished puzzles to copy.
+[Paper](https://lukketsvane.github.io/growing-a-jigsaw/paper.pdf) · [Draw a puzzle](https://lukketsvane.github.io/growing-a-jigsaw/) · [Inspect the 100-piece sheet](https://lukketsvane.github.io/growing-a-jigsaw/#hundred) · [Weights](weights) · [Reproduce the study](REPRODUCE.md)
+
+A boat and its crew make one piece. Which neighbour gets the wood between
+two sailors? We train a network to fill that gap with a connected part of
+another piece. The training data contain silhouettes, with no finished
+puzzles to copy.
 
 ![A raised-arm figure, its placement and the neighbour reaching between its legs](docs/assets/transfer.svg)
 
-[Method](FIELD.md) · [Weights](weights/README.md) · [Rock art sources](data/rock/sources.csv) · [Earlier experiment](PROTOCOL.md)
-
 ## Make a puzzle
 
-Start with Python 3.11 or 3.12. A CPU is enough. From the project folder run
+Draw one shape or several in the [browser](https://lukketsvane.github.io/growing-a-jigsaw/). Choose **Paper**
+to use the three networks from the study. Choose **Branches**, **Tabs**
+or **Grown** to use the design model with a few highlighted pieces.
+Your drawings stay on your device.
+
+For a local copy use Python 3.11 and a CPU. From the repository root run
 
 ```sh
 python -m pip install .
+python -m scripts.grow examples/rock -n 36 --upright --seed 9 --out work/figures
+```
+
+Open `work/figures/preview.svg` to see the retained ink and missed openings.
+`pattern.svg` contains the shared cut paths once in blue and the outer rim
+once in red. `report.json` measures each opening from a fresh read of the
+SVG. Replace `examples/rock` with your own SVG or PNG files. You can set
+`--width` in millimetres, supply an `--outline`, or add `--corrected` for
+a second pass over the shared edges. Use a fresh output folder.
+
+## What the model changes
+
+The paper tests whether a win should count if the piece cannot reach
+the gap from its interior. With the positions fixed, adding that path
+requirement to the training loss raises mean success from **55.7% to 65.3%**.
+With one frozen allocator, learning where to place each drawing raises
+success from **76.3% to 81.2%** over a geometric control. Both comparisons
+use the same 119 eligible nine-piece sheets before local edits.
+
+[All results](results/study) include the paired intervals, direct
+optimisation, failed exports and transfers to 36 and 100 pieces.
+Physical fit and recognition remain untested.
+
+```sh
+python -m scripts.reproduce
+python -m scripts.check_study
+```
+
+The first command rebuilds [Figure 8](examples/hundred). The second
+checks all 4,896 outcomes against the [frozen study](results/study/FREEZE.md)
+and regenerates the estimates. The [full recipe](REPRODUCE.md) includes
+training, placement, evaluation and the nine vector figures.
+
+## Design examples
+
+* [Innsegling](examples/innsegling) hides a 42-piece ship inside a 314-piece animal.
+* [Farlei](examples/farlei) lets you turn groups of pieces and trace a single continuous line.
+* [Ten drawings](examples/hundred) compares two cuts of a 100-piece sheet.
+
+The installed `jigsaw` command and `python -m seams` use the separate
+[design model](weights/README.md). These examples use the styling options.
+
+```sh
 python -m seams examples/rock -n 36 --width 304.8 --upright --seed 9 -o rock.svg
 ```
 
@@ -44,52 +93,14 @@ python -m seams examples/signs --outline examples/outlines/stone.svg --width 254
   tests. These joints are a separate operation after inference.
 - `--seed` changes the arrangement. Use `python -m seams --help` for details.
 
-## How it works
+Serve the demonstration locally with
+`python -m http.server 8431 --bind 127.0.0.1 --directory docs`
+and open [localhost](http://127.0.0.1:8431/). The first drawing needs a
+network connection to load the browser runtime.
 
-1. [Fit](seams/pack.py) scaled silhouettes inside the outline. Mark strokes
-   that reach into their recesses.
-2. [Score](seams/predict.py) each candidate piece with the same small
-   convolutional network. A piece can win a neighbour’s recess without
-   anyone specifying its identity in advance.
-3. [Train](scripts/routes.py) on paths of overlapping footprints. A distant
-   patch that cannot reach the rest of the piece earns no route credit.
-4. [Project](seams/competition.py) competing scores onto a partition. Clear
-   isolated fragments, regrow from the interiors and trace each seam once.
-5. [Measure](scripts/inspection.py) a fresh read of the exported SVG. The
-   training grid and final polygons have different error modes.
+## Sources and reuse
 
-For the development protocol and research questions see [FIELD.md](FIELD.md).
-The [multiphase reconstruction](PHASE.md) is a separate comparison. The
-[letter study](PROTOCOL.md) tests edits on existing puzzles.
-
-## Reproduce the development model
-
-Use the repository root and install a compatible PyTorch build for your
-device. Training used PyTorch 2.14.1 with CUDA 12.6. Inference uses NumPy.
-The following commands generate the training drawings and run one trial.
-
-```sh
-python -m scripts.synthetic --split train --count 512 --side 3 --jobs 2
-python -m scripts.synthetic --split valid --count 48 --side 3 --jobs 2
-python -m scripts.tensors
-python -m scripts.plan
-python -m scripts.train_routes --trials bid-strong --seeds 1441 --steps 1800 --batch 16 --report 300
-python -m scripts.bench --out work/check.jsonl --rules distance bridge/1 learned=work/routes/bid-strong-1441.npz
-```
-
-On CPU use `--device cpu`. For a quick training check use `--steps 3 --batch 2`
-and a separate `--out work/smoke`. Seeded training can still differ across
-hardware and library versions. Reuse the published weights for exact inputs
-to the geometry pipeline.
-
-To run the tests, install `python -m pip install ".[test]"` and use
-`python -m pytest -q`. Tests of the learning rule require PyTorch.
-Run `python -m http.server 8431 --bind 127.0.0.1 --directory docs` to try
-the drawing demo locally at [localhost](http://127.0.0.1:8431/).
-The first custom drawing fetches the browser runtime. Drawings stay on
-your device.
-
-## Reuse
+[Preprint source](paper) · [Protocol](EXPERIMENT.md) · [Dendritic growth](PHASE.md) · [Shape credits](data/rock/sources.csv) · [BibTeX](docs/citation.bib)
 
 [Apache 2.0](LICENSE) covers original code and example weights.
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) covers the paper

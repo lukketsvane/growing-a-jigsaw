@@ -28,6 +28,7 @@ Source = "https://github.com/lukketsvane/growing-a-jigsaw"
 
 [project.optional-dependencies]
 test = ["pytest>=8,<10"]
+paper = ["reportlab==4.4.10"]
 
 [tool.setuptools]
 packages = ["seams"]

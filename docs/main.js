@@ -151,10 +151,10 @@ function show(data) {
   el.board.setAttribute("viewBox",v.box.join(" "));
   el.board.setAttribute("aria-label",title+", "+m.pieces+" pieces. "+m.highlights+" highlighted shapes.");
   displayBoard(v);
-  el.save.title="Save "+m.pieces+" pieces as one SVG";
+  el.save.title="Save "+m.pieces+" pieces as SVG. Width checks cannot establish interlock.";
   el.measure.textContent=title+" · Seed "+m.seed+" · "+m.pieces+" pieces · "+m.width_mm+" mm square · "
     +(m.line_mm/1000).toFixed(2)+" m of lines. "+(m.pattern==="tabs"?m.tabs+" tabs. ":"")
-    +m.width+" pieces pass the simulated width screen. Inspect the SVG and test the material before cutting.";
+    +m.width+" pieces pass the digital width check. A wide piece can still slide free.";
   pending=null;
   busy(false);
   if(m.width<m.pieces){
@@ -162,12 +162,14 @@ function show(data) {
     say(n+" "+(n===1?"piece needs":"pieces need")+" a width check. Try fewer pieces or a thicker stroke.",true);
   } else if(m.pattern==="tabs"&&!m.tabs) {
     say("This layout has no room for tabs. Try fewer pieces.");
+  } else if (m.pattern==="paper") {
+    say(m.gaps ? m.robust+" of "+m.gaps+" openings pass all three tests." : "These drawings have no measurable openings.");
   } else say();
 }
 
 function engine() {
   if(worker)return worker;
-  const w=new Worker(new URL("./worker.js?v=limbs2",import.meta.url),{type:"module"});
+  const w=new Worker(new URL("./worker.js?v=paper1",import.meta.url),{type:"module"});
   worker=w;
   function reset(){
     w.terminate();
@@ -292,6 +294,8 @@ el.save.onclick=()=>{
   document.body.append(a);
   a.click();
   a.remove();
+  const m=shown.data.measurements;
+  say(m.width+" of "+m.pieces+" pieces pass the width check. Even wide pieces can slide apart. Test the fit before cutting a full sheet.",m.width<m.pieces);
   setTimeout(()=>URL.revokeObjectURL(file),10000);
 };
 

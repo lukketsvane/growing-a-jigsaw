@@ -1,0 +1,42 @@
+\section{What the comparison establishes}
+
+A jigsaw mosaic packs irregular images to reproduce another
+image~\cite{kim}. Dendritic growth produces branching seams
+by simulating solidification~\cite{dendrite}. Chew and
+colleagues~\cite{chew} optimise geodesic cells for visual targets
+given as text. Here the artist supplies drawings. The task is to
+retain each drawing while deciding which of its neighbours gets
+the space inside a recess.
+
+Maximin learning and widest paths already appear in
+segmentation~\cite{malis,zong}. We use them in a competition
+between pieces. The loss couples two area requirements through
+a neighbour whose identity is unknown. A single perturbation
+attains the worst case for every window. The point comparison
+isolates the effect of this path constraint during training.
+
+The path model gains 2.03 percentage points over a simpler sampled
+path loss at fixed positions (95\% interval 0.98 to 3.10). Direct
+optimisation gains 2.94 points over the path model (1.44 to 4.40).
+These comparisons are secondary. The intervals describe variation among
+sheets from a single library. Transfer to a new family of shapes
+requires a separate test.
+
+A drawing can retain 90\% of its area and still lose a hand.
+A wide piece can slide free. These measurements leave two questions
+open. Do the cut pieces hold together? Can a person recognise
+the drawing by touch?
+
+\detail{\href{\repo/tree/main/results/study}{Results and uncertainty}
+\quad \href{\repo/blob/main/REPRODUCE.md}{Training and inference}
+\quad \href{\repo/tree/main/examples/hundred}{100-piece example}}
+
+\input{sources}
+
+\detail{Rock figures adapted from the Swedish Rock Art Research Archives.
+\href{\repo/blob/main/data/rock/sources.csv}{Creators, records and changes}.
+Paper and original illustrations
+\href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}.
+Code and weights \href{\repo/blob/main/LICENSE}{Apache 2.0}.
+OpenAI Codex assisted with the method, implementation, experiments
+and writing.}

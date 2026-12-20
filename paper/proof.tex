@@ -1,0 +1,52 @@
+\section{The loss on a sheet}\label{objective}
+
+For each pixel use the soft membership
+$h_j(x)=\sigma((R_j(x)-2\epsilon)/T)$.
+Let $\nu_i$ be the visible area fractions of drawing $i$ normalised
+to sum to one. Let $\mu_g$ be the fractional areas of the window
+pixels divided by its full area. Their sum can be below one.
+We calculate intersections with the pixel squares and quantise
+ink coverage to eight bits. For a window of $i$, set
+\begin{align}
+  a_i &= \textstyle\sum_x\nu_i(x)h_i(x),&
+  b_g &= \max_{j\ne i}\textstyle\sum_x\mu_g(x)h_j(x),\\
+  r_i &= (a_i-.90)/.039,&
+  d_g &= (b_g-.75)/.070.
+\end{align}
+With $L(t)=\log(1+\exp(-t))$, the extra loss per batch is
+\begin{align}
+ \ell_g &= 2.68[1-\sigma(d_g)\sigma(r_i)]
+       + .33[L(d_g)+.32L(r_i)],\\
+ \mathcal L_{\mathrm{area}}&=
+ .62\,\operatorname{mean}_g\ell_g+.17\,\operatorname{mean}_i L(r_i).
+\end{align}
+The last term protects drawings with no windows. A batch with
+none omits the first mean. The point control replaces $R_j$ with
+$m_j$ throughout. All remaining terms and inputs stay fixed.
+
+\paragraph{Scales.}
+At training fraction $u$ we use
+$T=.010+.0125(1+\cos(\pi u))$ and
+$\epsilon=.006(1-\cos(74\pi u))$.
+The schedule repeatedly moves the strict margin from 0 to .024
+as the soft threshold sharpens.
+
+\paragraph{Common terms.}
+Both methods use six penalties on the probabilities
+\[p_j(x)=\operatorname{softmax}_j(z(x)/.030).\]
+They measure soft overlap loss, negative log likelihood on the ink,
+a sampled gap loss, squared distance outside the drawing, area
+removed by a $5\times5$ morphological opening and anisotropic
+total variation. Their respective weights are
+$2,\, .15,\, .06,\, 2,\, .70$ and $.095$.
+
+\paragraph{One neighbour.}
+The area loss gives credit for partial coverage. A second loss tests
+agreement at five points on each of three parallel lines through
+a gap. For a complete set of in-bounds samples $K_g$ it contributes
+\begin{equation}
+ -\frac{1}{15}\log\sum_{j\ne i}\prod_{x\in K_g}p_j(x).
+\end{equation}
+Each product uses a single neighbour. Summing over the other
+pieces leaves the donor unspecified. Both training conditions use
+this term.

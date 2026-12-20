@@ -1,0 +1,27 @@
+\section{Learning a connected allocation}
+
+\showplate{system}{A shared 22,165-parameter network corrects a geometric
+proposal. Numbers give channel counts. Blue arrows join feature maps.
+The lower branch trains on 512 synthetic sheets of nine pieces.}{system}
+
+\noindent Let $z_j(x)$ be the score for drawing $j$ and
+$m_j(x)=z_j(x)-\max_{k\ne j}z_k(x)$ its margin. A disk travels from
+a fixed root of $S_j$ towards $x$ for up to 32 steps, with two
+single-pixel steps allowed at the tip. Over all such paths $\pi$ with
+footprint $B(\pi)$ take the best bottleneck~\cite{malis,zong},
+\begin{equation}
+ R_j(x)=\max_{\pi:\,j\to x}\;\min_{y\in B(\pi)}m_j(y).
+ \label{eq:path}
+\end{equation}
+\paragraph{Loss.}
+Use $\sigma((R_j-2\epsilon)/T)$ for membership in \eqref{eq:test}.
+Soften each area threshold with a sigmoid and maximise their product,
+with penalties for missed thresholds and distorted outlines. The point
+control substitutes $m_j$ for $R_j$.
+
+\paragraph{What the margin measures.}
+If each score can move by $\epsilon$, a lead greater than
+$2\epsilon$ survives even when the winner falls and its rival rises.
+Conversely a tie at the base of a finger can
+cost a piece its entire window. Section~\ref{certificate} proves the
+worst-case count for all windows together.

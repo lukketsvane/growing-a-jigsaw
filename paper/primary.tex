@@ -1,0 +1,27 @@
+\section{Two tests on the same sheets}
+
+We made 120 nine-piece sheets from 72 new synthetic outlines.
+One had no gaps. For each remaining sheet we measured the fraction
+of gaps passing all three tests. We weighted the 119 sheets equally.
+
+\showplate{paired}{Each mark compares the success rates of two methods
+on the same sheet. Larger dots show repeated values. Points above
+the diagonal favour the method on the vertical axis. All measurements
+precede optional edits.}{paired}
+
+\paragraph{Fixed positions.}
+We averaged three matched training runs within each sheet.
+Path training gained 9.59 percentage points over the point control
+(97.5\% interval 7.83 to 11.38). Mean silhouette intersection over
+union changed from .510 to .511 across all 120 sheets.
+
+\paragraph{Fixed allocator.}
+With the path weights from seed 1441, geometric placement scored
+76.3\%. Learning only the assignment gave 78.0\%, learning only the
+refinement gave 79.4\%, and learning both gave 81.2\%. The paired
+gain over geometry was 4.91 points (2.75 to 7.10). Mean overlap
+rose from .517 to .527. Each method passed every width test
+on 117 of the 120 sheets.
+
+\detail{Both 97.5\% percentile intervals use 20,000 paired resamples of sheets.
+They condition on the library and fitted weights.}

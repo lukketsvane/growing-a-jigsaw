@@ -9,67 +9,84 @@ tags:
 
 # Growing a jigsaw
 
-Iver Finne
+Iver Finne · [Paper](https://lukketsvane.github.io/growing-a-jigsaw/paper.pdf) · [Try it](https://lukketsvane.github.io/growing-a-jigsaw/) · [Source](https://github.com/lukketsvane/growing-a-jigsaw) · [Training](https://github.com/lukketsvane/growing-a-jigsaw/blob/main/REPRODUCE.md)
 
-[Code and examples](https://github.com/lukketsvane/growing-a-jigsaw) · [Training](https://github.com/lukketsvane/growing-a-jigsaw#reproduce-the-development-model)
+Give the model one drawing or a set of silhouettes. It places each
+drawing on a sheet, allocates the space between them and traces their
+shared boundaries. The exported SVG contains one copy of each seam.
 
-## Use the weights
+## Use the three paper models
 
-The [field checkpoint](https://github.com/lukketsvane/growing-a-jigsaw/raw/main/seams/field.npz)
-is bundled with the Python package. Use the local file supplied with the code,
-or give `--weights` the path to your copy.
+The public checkout contains the original weights. A CPU is enough.
 
 ```sh
 git clone https://github.com/lukketsvane/growing-a-jigsaw.git
 cd growing-a-jigsaw
 python -m pip install .
-python -m seams examples/rock -n 36 --width 304.8 --upright --seed 9 -o rock.svg
+python -m scripts.grow examples/rock -n 36 --upright --seed 9 --out work/figures
+python -m scripts.reproduce
 ```
 
-Read the line drawing in `rock.svg`, the coloured preview in `rock.preview.svg`
-and the measurements in `rock.json`. All coordinates in the drawing are in
-millimetres. See [the README](https://github.com/lukketsvane/growing-a-jigsaw)
-to use your own drawings and shapes.
+The first example accepts your own folder of SVG or PNG drawings.
+Open `work/figures/preview.svg` to inspect the result.
+The last command rebuilds the [100-piece example](https://github.com/lukketsvane/growing-a-jigsaw/tree/main/examples/hundred)
+in Figure 8. For an independent download pass `--weights` to
+`scripts.grow` with the directory containing the three files below.
+Each file is a NumPy archive read with `allow_pickle=False`.
+The release uses Python 3.11. PyTorch is needed for training.
 
-## Model
+| File in [weights/study](https://github.com/lukketsvane/growing-a-jigsaw/tree/main/weights/study) | Parameters | Role |
+| --- | ---: | --- |
+| `site-initial-1441.npz` | 6,788 | Scores each possible placement before assignment |
+| `site-energy-1441.npz` | 7,108 | Refines the poses from local samples around openings |
+| `arm-clean-1441.npz` | 22,165 | Scores the material each piece can reach |
 
-The current development checkpoint is `bid-strong`, seed 1441. Each of
-the 22,165 weights and biases is shared across the candidate pieces. A
-convolutional network predicts a local score correction to a geometric
-proposal. It takes raster fields for a shape, its competitors, the board
-and the requested negative space. The highest score wins each location.
-An independent algorithm then cleans up disconnected regions, smooths
-seams and traces a planar subdivision. The weights alone do not produce
-a valid puzzle.
+[Checksum manifest](https://github.com/lukketsvane/growing-a-jigsaw/blob/main/results/study/models.json) · [Training diagnostics](https://github.com/lukketsvane/growing-a-jigsaw/blob/main/results/study/fits.json) · [Study outcomes](https://github.com/lukketsvane/growing-a-jigsaw/tree/main/results/study)
 
-The training set consists of 512 procedural boards of nine pieces each.
-It contains neither completed puzzles nor the rock art shown on the page.
-The development set has 48 other layouts. Training uses 1,800 AdamW updates
-with batches of 16. The published file stores NumPy arrays, with no pickled
-objects, and runs on a CPU. Use the repository code for preprocessing and
-inference. PyTorch is only needed for training or reading as a PyTorch model.
+The allocator applies one network to every candidate piece. It takes 12
+input channels and produces a residual score added to a geometric
+proposal. The loss tests whether a connected path supports a high score
+in a recess. A geometric algorithm traces shared edges after inference.
+Both placement networks have two 64-unit hidden layers and four outputs.
 
-The optional [ranker](https://github.com/lukketsvane/growing-a-jigsaw/raw/main/seams/ranker.npz)
-is a separate 1,099-parameter predictor trained on proposed local edits for
-a four-letter study. It runs only if you request `--refine` with a positive
-budget. Do not pass it as the field checkpoint.
+## Training and evaluation
 
-## Limitations
+The allocator uses 512 synthetic sheets of nine pieces each. The 48
+development sheets have a disjoint shape library. The placement models
+learn from 1,792 synthetic layouts scored with a development allocator,
+with another 256 for validation. No rock art, finished jigsaws or
+commercial puzzle designs enter training.
 
-The model may lose a narrow stroke or close a recess, especially near an
-outer edge. The browser demonstration highlights a few pieces by preserving
-their reference contours in a separate geometric step. Exports can fail if
-a design is too crowded. There is no guarantee of exact reconstruction,
-physical interlock, fit or suitability for fabrication. No material tests
-are implied.
+On 119 eligible nine-piece sheets, the average over three path fits was
+65.31% against 55.72% for the matched point fits. With the path fit at
+seed 1441, learned placement scored 81.16% against 76.26% for geometric
+placement. A pass requires one neighbour in 75% of the marked area,
+90% retention of the owner's drawing and sufficient width on both sides.
+These results use the paths read back from SVG before optional edits.
 
-## SHA-256
+## Other weights
 
-| File | Digest |
-| --- | --- |
-| field.npz | `c079b30312ec489709731faa4470669bc686ce6e28abbe939ccb540df72642cd` |
-| ranker.npz | `064a98a7f245d14394d172dbccc9c64cf9a519a411d73151531019b25c5cf580` |
+* `arm-clean` and `arm-point` at seeds 1441, 2557 and 7993 are the paired
+  path and point fits. The primary analysis averages the three per sheet.
+* `both-easy` is the sampled path control and the teacher used for the placement models.
+  `area-plain` is the area control. `disk-taper` varies the area thresholds.
+  `flood-thin` adds propagation to the network.
+* The [artist model](https://github.com/lukketsvane/growing-a-jigsaw/blob/main/seams/field.npz)
+  uses `bid-strong`, seed 1441. It is the default in `python -m seams`.
+  The browser uses it in Branches, Grown and Tabs modes. Choose Paper
+  to use learned placement and the disk-path network without further edits.
+* The [ranker](https://github.com/lukketsvane/growing-a-jigsaw/blob/main/seams/ranker.npz)
+  is a separate 1,099-parameter predictor for optional edits in a
+  four-letter study. It runs in the design command with `--refine`.
 
-Original code and both example weights are available under Apache 2.0.
-The training protocol, ablations and independent SVG checks are in the
-[research repository](https://github.com/lukketsvane/growing-a-jigsaw).
+## Limits and licence
+
+Narrow strokes can disappear. A hole can close. The largest tested sheet
+in the main study has 100 pieces. Some transfers favour geometric placement.
+All pieces passed the width test on 13 of 16 learned mixed rock-art sheets
+and on all 16 geometric ones. Digital tests cannot predict breakage,
+interlock in wood, difficulty or how people recognise shapes.
+
+Original software and weights use Apache 2.0. The paper and the attributed
+drawings use CC BY 4.0. [Source records and changes](https://github.com/lukketsvane/growing-a-jigsaw/blob/main/data/rock/sources.csv)
+accompany the adapted Swedish Rock Art Research Archives silhouettes.

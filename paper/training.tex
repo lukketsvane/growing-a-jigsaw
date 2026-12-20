@@ -1,0 +1,49 @@
+\section{Reproducing the cuts}
+
+\paragraph{Windows.}
+Between successive contacts with the convex hull, we probe a recess
+from the chord towards the drawing. We skip mouths narrower than
+8.5\% of the longer bounding-box side and depths below 10.5\%.
+Each retained line segment, buffered by a disk that fits the gap,
+defines a window. A drawing may have none. Packing moves windows
+with their owners. We keep the original denominator even if part of
+a window leaves the sheet.
+
+\paragraph{Scores.}
+On squares the lattice has 32 pixels per nominal pitch
+$\sqrt{|\Omega|/n}$, for sheet $\Omega$ with $n$ pieces. For each
+piece the network reads two scales of its signed distance and its
+closest rival's, recesses and windows for both, wall distance, a
+width scale and two corridor scores. With normalised corridor score $c_j$ and network
+output $f_j$ the final score is $.75c_j+.48\tanh f_j$. All hidden convolutions
+use $3\times3$ kernels and SiLU activations.
+
+\paragraph{Paths.}
+Disk centres sit between pixels at stride two. The root maximises
+the mean signed distance on a $2\times2$ block. At pitch $d$ in
+millimetres, the radius is $3.52c+.28$ pixels, clipped to $[1.59,3.4]$,
+where $c$ is the input channel for $16.25/d$, clipped to one and
+quantised in steps of $1/127$. We take the minimum
+margin within each disk. Starting at the root, propagate the maximum
+over each $3\times3$ neighbourhood, capped by the receiving disk's
+minimum. After 32 updates, give a pixel the best value of all disks
+covering it. Two more updates use pixel margins as caps.
+
+\paragraph{Training.}
+We made 512 sheets from 192 synthetic outlines and reserved 48
+sheets from a disjoint library for development. Each fit used 1,800 AdamW updates
+of 16 sheets with cosine decay from .0025 to .00012. Seeds
+1441, 2557 and 7993 gave path rates of 64.8, 65.5 and 65.6 per
+cent. Point rates were 55.7, 55.8 and 55.7 per cent.
+A \href{\repo/blob/main/results/study/refit.jsonl}{second run}
+on the same RTX A4500 reproduced two of six weight files exactly.
+Across the same 119 sheets, the mean gain was 9.57 points,
+compared with 9.59 for the original fits.
+
+\paragraph{Placement and export.}
+Each predictor has two 64-unit hidden layers and four outputs
+for window success, ink retention, overlap and width. We trained
+each for 2,000 updates on outcomes from a fixed development model.
+At inference we interpolate piece scores at triple resolution,
+keep connected interiors, regrow material and smooth each shared
+edge once. We polygonise the SVG to score the result.

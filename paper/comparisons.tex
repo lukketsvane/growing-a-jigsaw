@@ -1,0 +1,45 @@
+\section{Where the order reverses}
+
+The point model wins more windows on the raw score grid. Requiring
+a route wide enough to carry a disk from the interior of a piece
+reverses the order.
+
+\showplate{retention}{Counts among 3,693 windows, seed 1441.
+The grid tests use visible ink and omit the polygon width check.
+From the connected grid to export, the path model loses 364 passes
+and gains 137. The point control loses 94 and gains 410.}{retention}
+
+\paragraph{Other ways to divide the sheet.}
+Positions stay fixed. Success averages over the 119 sheets with gaps.
+The last column gives the share of all runs in which every piece
+passed the width test.
+
+\begin{center}\smalltype
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Allocation method & Success & Mean IoU & All widths\\
+\midrule
+Nearest silhouette & 19.5\% & .509 & 100.0\%\\
+Analytic corridors & 52.6\% & .503 & 99.2\%\\
+Corridors with phase growth & 52.9\% & .489 & 95.0\%\\
+Sampled path loss & 63.3\% & .505 & 99.2\%\\
+Point control, three fits & 55.7\% & .510 & 100.0\%\\
+Disk paths, three fits & 65.3\% & .511 & 97.8\%\\
+Direct optimisation & 68.3\% & .524 & 99.2\%\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\noindent Our phase baseline evolves the corridor scores for 12 steps
+using a reconstruction of the equations in~\cite{dendrite}. Starting
+from small fronts alone scored 1.2\%, counting two failed sheets
+as zero.
+
+\paragraph{Time per sheet.}
+Direct optimisation fits a half-resolution field to each sheet
+using the path loss (24 Adam steps at .035). For the first 24 sheets
+we timed three interleaved runs after warm-up on one AMD EPYC
+7543P thread. The median time from poses to polygons was 5.03\,s
+for direct optimisation and 0.192\,s for one path model (1441).
+The median of the paired ratios was 25.8. We excluded loading,
+placement, SVG export and scoring.

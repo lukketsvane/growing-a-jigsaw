@@ -4,7 +4,7 @@ const progress = stage => self.postMessage({type: "progress", stage});
 
 async function boot() {
   progress("Loading the model…");
-  const source = fetch(new URL("assets/engine.zip?v=limbs2", self.location.href)).then(res => {
+  const source = fetch(new URL("assets/engine.zip?v=paper1", self.location.href)).then(res => {
     if (!res.ok) throw new Error("The model could not load.");
     return res.arrayBuffer();
   });
@@ -18,18 +18,24 @@ import cv2, json
 from seams.design import generate, domain, finish
 from seams.shapes import read_shapes
 from seams.predict import Field
+from seams.paper import PaperModel
 cv2.setNumThreads(1)
 _model = Field()
+_study = PaperModel("weights/study")
 _cache, _key = None, None
 def render(data):
     global _cache, _key
     req = json.loads(data)
-    fresh = (req["id"], req["count"], req["seed"])
+    study = req["pattern"] == "paper"
+    fresh = (req["id"], req["count"], req["seed"], study)
     if fresh != _key:
         shapes = read_shapes(req["files"])
-        _cache = generate(shapes, domain(304.8), count=req["count"], seed=req["seed"], upright=True, model=_model, steps=145, highlights=None)
+        if study:
+            _cache = _study(shapes, domain(304.8), count=req["count"], seed=req["seed"], upright=True)
+        else:
+            _cache = generate(shapes, domain(304.8), count=req["count"], seed=req["seed"], upright=True, model=_model, steps=145, highlights=None)
         _key = fresh
-    obj = _cache if req["pattern"] == "grown" else finish(_cache.board, _cache.anchors, req["seed"], req["pattern"])
+    obj = _cache if req["pattern"] in ("grown", "paper") else finish(_cache.board, _cache.anchors, req["seed"], req["pattern"])
     return json.dumps(obj.display(), separators=(",", ":"), allow_nan=False)
 `);
   self.postMessage({type:"ready"});

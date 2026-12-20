@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import time
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
@@ -720,7 +721,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("work/tensors"))
     parser.add_argument("--out", type=Path, default=Path("work/routes"))
-    parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    parser.add_argument("--device")
+    parser.add_argument(
+        "--deterministic",
+        action="store_true",
+        help="Require deterministic kernels on this stack, failing on unsupported operations.",
+    )
     parser.add_argument("--trials", choices=VARIANTS, nargs="+", default=["route"])
     parser.add_argument("--seeds", type=int, nargs="+", default=[1441])
     parser.add_argument("--batch", type=int, default=16)
@@ -733,6 +739,11 @@ def main():
         "--graph", action="store_true", help="Replay fixed-shape CUDA training passes"
     )
     args = parser.parse_args()
+    if args.deterministic:
+        os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
+        torch.use_deterministic_algorithms(True)
+    if args.device is None:
+        args.device = "cuda" if torch.cuda.is_available() else "cpu"
     if args.graph and not args.device.startswith("cuda"):
         parser.error("--graph requires a CUDA device")
     if min(args.steps, args.report, args.batch) < 1:

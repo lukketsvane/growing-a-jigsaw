@@ -1,0 +1,21 @@
+\noindent A drawing of a boat specifies the wood in its hull and the
+air between its sailors. In a jigsaw that air belongs to another piece.
+
+We train a network to divide a sheet among drawings without examples
+of finished puzzles. The loss rewards a neighbour for filling a gap
+only to the extent that it can reach the gap from its own interior.
+Two smaller networks decide where the drawings go.
+
+\showplate{boats}{The red window stays fixed as the upper boat turns.
+Each black line is an exported seam. The percentages give the share of
+the window won by the upper piece and the share of the lower drawing
+retained by its owner.}{boats}
+
+\noindent On 119 nine-piece sheets with measurable gaps, path training
+raised mean success from 55.7\% to 65.3\% at fixed positions.
+With one trained allocator, learned placement raised success from
+76.3\% to 81.2\% over a geometric control. We measured the pieces in the exported SVG.
+\detail{The \href{\repo/tree/main/results/study}{252-sheet study}
+includes tests with 36 and 100 pieces. The
+\href{\repo/blob/main/EXPERIMENT.md}{protocol}, fitted weights and
+comparison plan were public before test scoring.}
