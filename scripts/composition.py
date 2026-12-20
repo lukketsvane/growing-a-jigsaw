@@ -59,7 +59,7 @@ def layout(shot, v, ids, g, centers, pins):
         focus = 1
     elif shot == "trail":
         moves = {292: (129, -181, -15), 293: (207, -176, 16), 294: (279, -185, 2)}
-        target = (196, -234, 3)
+        target = (183, -237, 3)
         span = 310
         angle = 43
         azi = 10

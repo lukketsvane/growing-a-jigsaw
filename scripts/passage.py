@@ -49,7 +49,7 @@ def stamp(s, title, credit):
 def group_drawing(pieces, title, credit, prefix):
     drawing = plain(pieces)
     svg = stamp(export_svg(drawing), title, credit)
-    prefix.write_text(svg, encoding="utf-8")
+    prefix.write_text(svg, encoding="utf-8", newline="\n")
     data = prefix.read_bytes()
     info, parts, domain = readback(data.decode(), len(pieces), pieces)
     info["sha256"] = hashlib.sha256(data).hexdigest()

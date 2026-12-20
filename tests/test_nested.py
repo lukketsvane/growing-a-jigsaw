@@ -92,3 +92,18 @@ def test_frozen_contact():
     r = four()
     f, _ = close_contacts(r, [0] * 4, (1,), seed=42)
     assert f[1].equals_exact(r.faces[1], 0.0)
+
+
+def test_release_hashes_and_roundtrip():
+    import hashlib
+    import json
+    from pathlib import Path
+    from seams.drawing import readback
+
+    folder = Path(__file__).resolve().parents[1] / "examples" / "innsegling"
+    spec = json.loads((folder / "audit.json").read_text())
+    for name, item in spec["drawings"].items():
+        raw = (folder / (name + ".svg")).read_bytes()
+        assert hashlib.sha256(raw).hexdigest() == item["sha256"]
+        result = readback(raw.decode("utf-8"), item["pieces"])
+        assert abs(result["line_mm"] - item["line_mm"]) < 1e-6
