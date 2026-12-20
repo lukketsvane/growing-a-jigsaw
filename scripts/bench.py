@@ -24,6 +24,9 @@ def checkpoint(path):
 
 
 def render(layout, rule, seed, device="cpu"):
+    if rule.startswith("direct/"):
+        from scripts.optimize import direct
+        return direct(layout, rule, seed, device)
     if rule.startswith("phase/"):
         from scripts.phase import grow
         return grow(layout, rule.split("/")[1], seed=seed, device=device)

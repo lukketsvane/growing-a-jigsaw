@@ -16,6 +16,11 @@ from scripts.train_field import Packs, predict, measure
 class Setting:
     width: int = 12
     retention: float = 0.
+    rounds: int = 0
+    mode: int = 1
+    horizon: int = 20
+    retain: float = .40
+    through: bool = False
     two_sided: bool = False
     fraction: float = .90
     ink_margin: float = .012
@@ -172,6 +177,53 @@ VARIANTS.update(DUAL)
 VARIANTS.update({"plain-"+k: replace(v, prior=1) for k, v in DUAL.items()})
 
 
+# Feed a shared representation of rooted access back into the scorer.
+RETURN = replace(VARIANTS["path-balance"], rounds=2, mode=1)
+EXCHANGE = {
+    "return": RETURN,
+    "return-prior": replace(RETURN, rounds=1),
+    "return-self": replace(RETURN, mode=0),
+    "return-local": replace(RETURN, mode=2),
+    "return-margin": replace(RETURN, mode=3),
+    "return-grad": replace(RETURN, through=True),
+    "return-multi": replace(RETURN, rounds=3, retain=.57),
+    "return-lock": replace(RETURN, retention=.2, weight=.80, kind="discount",
+                           contact="group", block=.74),
+    "return-both": replace(BOTH, rounds=2),
+    "return-both-grad": replace(BOTH, rounds=2, through=True),
+    "return-wide": replace(RETURN, width=16, weight=.67, required=13),
+    "return-short": replace(RETURN, horizon=12),
+    "return-tall": replace(RETURN, horizon=32),
+    "return-thin": replace(VARIANTS["geo-pair-thin"], rounds=2),
+}
+VARIANTS.update(EXCHANGE)
+VARIANTS.update({"line-"+k: replace(v, prior=1) for k, v in EXCHANGE.items()})
+VARIANTS.update({"bare-"+k: replace(v, prior=0) for k, v in EXCHANGE.items()})
+
+
+def objective(scores, x, owner, sites, spec, coeff, orientation=0., progress=1.):
+    """Same criterion for amortized training and single-instance optimization."""
+    vector = objectives(scores, x, owner, sites, "joint")
+    loss = vector @ coeff
+    if spec.two_sided or spec.retention or spec.kind == "discount":
+        if spec.two_sided:
+            from scripts.two_sided import deficits
+            negative, positive, maps = deficits(scores, x, owner, sites, spec, progress)
+        else:
+            from scripts.reciprocal import costs
+            negative, positive, maps = costs(scores, x, owner, sites, spec, with_maps=True)
+        if spec.block:
+            from scripts.blocking import movement
+            loss = loss + spec.block*movement(scores, maps, spec, orientation)
+        loss = loss + spec.weight*negative + spec.retention*positive
+    elif spec.weight:
+        route = route_objective(scores, x, owner, sites, operator=spec.operator,
+                                steps=spec.steps, required=spec.required,
+                                kind=spec.kind, target=spec.target)[0]
+        loss = loss + spec.weight*route
+    return loss
+
+
 def train(args, train_set, dev, trial, seed):
     spec = VARIANTS[trial]
     torch.manual_seed(seed)
@@ -179,7 +231,13 @@ def train(args, train_set, dev, trial, seed):
     augment = np.random.default_rng(seed+6612)
     direction = np.random.default_rng(seed+7719)
     device = train_set.x.device
-    net = ScoreNet(spec.width, spec.blind, spec.prior).to(device=device, memory_format=torch.channels_last)
+    if spec.rounds:
+        from scripts.exchange import Exchange
+        net = Exchange(spec.width, spec.prior, spec.rounds, spec.mode, spec.horizon,
+                       spec.retain, spec.through)
+    else:
+        net = ScoreNet(spec.width, spec.blind, spec.prior)
+    net = net.to(device=device, memory_format=torch.channels_last)
     parameters = sum(p.numel() for p in net.parameters())
     coeff = torch.tensor(spec.weights, device=device)
     opt = torch.optim.AdamW(net.parameters(), lr=.0025, weight_decay=.003)
@@ -193,24 +251,7 @@ def train(args, train_set, dev, trial, seed):
     graph = None
     def backward(x, owner, sites, orientation, progress):
         scores = predict(net, x, amp=amp)
-        vector = objectives(scores, x, owner, sites, "joint")
-        loss = vector @ coeff
-        if spec.two_sided or spec.retention or spec.kind == "discount":
-            if spec.two_sided:
-                from scripts.two_sided import deficits
-                negative, positive, maps = deficits(scores, x, owner, sites, spec, progress)
-            else:
-                from scripts.reciprocal import costs
-                negative, positive, maps = costs(scores, x, owner, sites, spec, with_maps=True)
-            if spec.block:
-                from scripts.blocking import movement
-                loss = loss + spec.block*movement(scores, maps, spec, orientation)
-            loss = loss + spec.weight*negative + spec.retention*positive
-        elif spec.weight:
-            route = route_objective(scores, x, owner, sites, operator=spec.operator,
-                                    steps=spec.steps, required=spec.required,
-                                    kind=spec.kind, target=spec.target)[0]
-            loss = loss + spec.weight*route
+        loss = objective(scores, x, owner, sites, spec, coeff, orientation, progress)
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(net.parameters(), 1.)

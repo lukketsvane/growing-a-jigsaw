@@ -20,13 +20,13 @@ def conv(a, b, stride=1):
 
 
 class ScoreNet(nn.Module):
-    def __init__(self, width=12, blind=False, prior=False):
+    def __init__(self, width=12, blind=False, prior=False, extra=0):
         super().__init__()
         w = width
         self.width = w
         self.blind = blind
         self.prior = prior
-        self.local = conv(12 if prior else 10, w)
+        self.local = conv((12 if prior else 10)+extra, w)
         self.halfway = conv(w, w, 2)
         self.context = nn.Sequential(conv(w, 2*w, 2), conv(2*w, 2*w), conv(2*w, 2*w))
         self.mix = conv(3*w, w)
@@ -77,6 +77,8 @@ def export(net, path):
     data = {"format": 1, "blind": int(net.blind), "width": net.width}
     if net.prior:
         data["format"] = 1+int(net.prior)
+    if getattr(net, "collective", False):
+        data.update(net.metadata())
     for i, layer in enumerate(layers):
         data[f"w{i}"] = layer.weight.detach().cpu().numpy()
         data[f"b{i}"] = layer.bias.detach().cpu().numpy()
@@ -87,7 +89,12 @@ def export(net, path):
 
 def from_numpy(path):
     with np.load(path, allow_pickle=False) as z:
-        net = ScoreNet(int(z["width"]), bool(z["blind"]), int(z["format"])-1)
+        if int(z["format"]) == 4:
+            from scripts.exchange import Exchange
+            net = Exchange(**{key: z[key].item() for key in
+                              ("width", "prior", "rounds", "mode", "horizon", "retain", "through")})
+        else:
+            net = ScoreNet(int(z["width"]), bool(z["blind"]), int(z["format"])-1)
         layers = [m for m in net.modules() if isinstance(m, nn.Conv2d)]
         with torch.no_grad():
             for i, layer in enumerate(layers):

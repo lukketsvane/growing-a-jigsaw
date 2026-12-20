@@ -81,6 +81,10 @@ def test_weight_forward():
     from scripts.network import from_numpy
     model = Field()
     other = from_numpy(ROOT/"seams"/"field.npz").eval()
+    if model.collective:
+        from tests.test_feedback import parity
+        parity(model, other)
+        return
     rng = np.random.default_rng(7)
     for size in [(24, 28), (32, 32), (95, 106)]:
         x = rng.integers(-127, 128, (12 if model.prior else 10, *size), dtype=np.int8)

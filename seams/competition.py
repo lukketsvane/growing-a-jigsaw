@@ -12,6 +12,15 @@ from .predict import Field
 
 def bids(panel, model, layout=None):
     """High score wins. Analytical rules share the same scale and projection."""
+    if getattr(model, "collective", False):
+        from .feedback import update
+        views = [panel.channels(i) for i in range(len(panel.views))]
+        if model.prior:
+            from .bridges import plan
+            proposals = plan(layout, panel, model.prior)
+            views = [np.concatenate([a, b]) for a, b in zip(views, proposals)]
+        yield from update(panel, views, model)
+        return
     if getattr(model, "prior", False):
         from .bridges import plan
         for i, prior in enumerate(plan(layout, panel, model.prior)):

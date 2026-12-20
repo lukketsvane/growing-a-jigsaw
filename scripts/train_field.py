@@ -41,6 +41,8 @@ class Packs:
 def predict(net, x, amp=False):
     if net is None:
         return x[:, :, 0]*.75
+    if getattr(net, "collective", False):
+        return net.board(x, amp)
     b, n, c, h, w = x.shape
     xy = x.flatten(0, 1).contiguous(memory_format=torch.channels_last)
     with torch.autocast(device_type=x.device.type, dtype=torch.bfloat16, enabled=amp):

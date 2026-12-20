@@ -26,13 +26,24 @@ class Field:
     def __init__(self, path=None):
         path = Path(path) if path else Path(__file__).with_name("field.npz")
         with np.load(path, allow_pickle=False) as z:
-            if int(z["format"]) not in (1, 2, 3):
+            if int(z["format"]) not in (1, 2, 3, 4):
                 raise ValueError("Unsupported field version")
-            self.prior = int(z["format"])-1
+            self.collective = int(z["format"]) == 4
+            self.prior = int(z["prior"]) if self.collective else int(z["format"])-1
+            if self.collective:
+                self.mode = int(z["mode"])
+                self.horizon = int(z["horizon"])
+                self.rounds = int(z["rounds"])
+                self.retain = float(z["retain"])
+                if (self.mode not in range(4) or self.prior not in range(3)
+                        or not 1 <= self.horizon <= 128 or not 1 <= self.rounds <= 8
+                        or not 0 <= self.retain < 1):
+                    raise ValueError("Invalid feedback configuration")
             self.blind = bool(z["blind"])
             self.width = w = int(z["width"])
             self.layers = []
-            for i, (n, out) in enumerate(((12 if self.prior else 10, w), (w, w), (w, 2*w), (2*w, 2*w),
+            features = (12 if self.prior else 10)+(8 if self.collective else 0)
+            for i, (n, out) in enumerate(((features, w), (w, w), (w, 2*w), (2*w, 2*w),
                                           (2*w, 2*w), (3*w, w), (2*w, w), (w, 1))):
                 k = 1 if i == 7 else 3
                 a, b = z[f"w{i}"], z[f"b{i}"]
@@ -44,7 +55,12 @@ class Field:
                 self.layers.append((matrix, b))
 
     def __call__(self, channels):
-        x = channels.transpose(1, 2, 0).astype(np.float32)/127.
+        if self.collective:
+            raise ValueError("This checkpoint scores the whole set together. Use competition.draw.")
+        return self.forward(channels.astype(np.float32)/127.)
+
+    def forward(self, channels):
+        x = channels.transpose(1, 2, 0)
         if self.blind:
             x[..., [3, 6]] = 0.
         h, w = x.shape[:2]
