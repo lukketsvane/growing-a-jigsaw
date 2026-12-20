@@ -158,7 +158,7 @@ def form(path, window, kind, sign, skew, drift, reach):
     return i, j, pts
 
 
-def branch(board, faces=None, anchors=(), seed=9, maximum=7, loss=0.14, effort=5, spread=0.77):
+def branch(board, faces=None, anchors=(), seed=9, maximum=7, loss=0.14, effort=5, spread=0.77, groups=None):
     """Keep the highlighted drawings fixed. Test both sides of every replacement."""
     rng = np.random.default_rng(seed)
     faces = board.faces.copy() if faces is None else faces.copy()
@@ -170,7 +170,7 @@ def branch(board, faces=None, anchors=(), seed=9, maximum=7, loss=0.14, effort=5
         if i in anchors:
             continue
         for j, _, _, curve in shared_runs(i, vertices, index):
-            if j <= i or j in anchors:
+            if j <= i or j in anchors or (groups is not None and groups[i] != groups[j]):
                 continue
             offers = windows(curve, pitch * spread, rng)
             if offers:
