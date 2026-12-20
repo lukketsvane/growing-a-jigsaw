@@ -56,32 +56,28 @@ const fit=(ctx,img,rect)=>{
   ctx.drawImage(img,rect.x+(rect.w-k*w)/2,rect.y+(rect.h-k*h)/2,k*w,k*h);
 };
 
-function allOnOne(images) {
-  const grid=canvas(SIZE,SIZE);
-  const ctx=grid.getContext("2d");
-  const cols=Math.ceil(Math.sqrt(images.length));
-  const rows=Math.ceil(images.length/cols);
-  const cell=SIZE/cols;
-  images.forEach((img,i)=>{
-    const col=i%cols;
-    const row=Math.floor(i/cols);
-    const inRow=Math.min(cols,images.length-row*cols);
-    const margin=cell*.07;
-    fit(ctx,img,{x:cell*(col+(cols-inRow)*.5)+margin,
-      y:cell*(row+(cols-rows)*.5)+margin,w:cell-2*margin,h:cell-2*margin});
-  });
-  return grid;
-}
-
 export function pad({changed, error, warm}) {
   const ink=$("#ink"), box=$("#pad"), size=$("#size"), cursor=$(".cursor");
   const ctx=ink.getContext("2d");
   const presets=Object.fromEntries([...document.querySelectorAll("[data-preset]")]
     .map(button=>[button.dataset.preset,button.querySelector("img")]));
-  const empty=()=>({base:null,preset:null,strokes:[]});
-  const sample=k=>({base:presets[k],preset:k,strokes:[]});
-  let state=sample("figure"), history=[], future=[], active, revision=0, erase=false;
+  const LIMIT=12;
+  let nextId=0;
+  const empty=()=>({base:null,preset:null,strokes:[],key:"empty"});
+  const sample=k=>({base:presets[k],preset:k,strokes:[],key:k});
+  const imported=image=>{
+    const board=canvas(SIZE,SIZE);
+    const d=.055*SIZE;
+    fit(board.getContext("2d"),image,{x:d,y:d,w:SIZE-2*d,h:SIZE-2*d});
+    return {base:board,preset:null,strokes:[],key:"shape-"+(++nextId)};
+  };
+  let pages=[sample("figure")], index=0, state=pages[index];
+  let history=[], future=[], active, revision=0, erase=false;
+  const blank=item=>!item.base&&!item.strokes.length;
+  const included=()=>pages.filter(item=>!blank(item));
   const selected=()=>state.strokes.length ? null : state.preset;
+  const stack=$("#shapes"), tabs=$("#swatches"), extra=$("#another");
+  const saved=()=>({pages,index});
 
   function tool(rubber) {
     erase=rubber;
@@ -94,59 +90,125 @@ export function pad({changed, error, warm}) {
     box.style.setProperty("--size",String(size.valueAsNumber/SIZE*100)+"%");
     $(".dot").style.setProperty("--dot",clamp(7+size.valueAsNumber*.2,7,27)+"px");
   }
-  function mark(stroke, from=0) {
+  function mark(stroke, from=0, surface=ctx) {
     const {points,d,erase}=stroke;
-    ctx.globalCompositeOperation=erase?"destination-out":"source-over";
-    ctx.fillStyle=ctx.strokeStyle="black";
-    ctx.lineJoin=ctx.lineCap="round";
-    ctx.lineWidth=d;
+    surface.globalCompositeOperation=erase?"destination-out":"source-over";
+    surface.fillStyle=surface.strokeStyle="black";
+    surface.lineJoin=surface.lineCap="round";
+    surface.lineWidth=d;
     const a=points[from];
-    ctx.beginPath();
+    surface.beginPath();
     if (points.length===1) {
-      ctx.arc(a.x,a.y,d/2,0,Math.PI*2);
-      ctx.fill();
+      surface.arc(a.x,a.y,d/2,0,Math.PI*2);
+      surface.fill();
     } else {
-      ctx.moveTo(a.x,a.y);
-      for (let i=from+1;i<points.length;++i) ctx.lineTo(points[i].x,points[i].y);
-      ctx.stroke();
+      surface.moveTo(a.x,a.y);
+      for (let i=from+1;i<points.length;++i) surface.lineTo(points[i].x,points[i].y);
+      surface.stroke();
     }
-    ctx.globalCompositeOperation="source-over";
+    surface.globalCompositeOperation="source-over";
   }
-  function paint() {
-    ctx.clearRect(0,0,SIZE,SIZE);
-    if(state.base) {
-      if(!state.preset) ctx.drawImage(state.base,0,0);
-      else if(state.base.naturalWidth) {
+  function render(surface,item) {
+    surface.clearRect(0,0,SIZE,SIZE);
+    if(item.base) {
+      if(!item.preset) surface.drawImage(item.base,0,0);
+      else if(item.base.naturalWidth) {
         const s=.82*SIZE;
-        fit(ctx,state.base,{x:(SIZE-s)/2,y:(SIZE-s)/2,w:s,h:s});
+        fit(surface,item.base,{x:(SIZE-s)/2,y:(SIZE-s)/2,w:s,h:s});
       }
     }
-    for (const stroke of state.strokes) mark(stroke);
-    $("#blank").hidden=!!(state.base || state.strokes.length);
+    for (const stroke of item.strokes) mark(stroke,0,surface);
+  }
+  function showPage(i) {
+    if(active)cancel();
+    index=i;
+    revision++;
+    tool(false);
+    paint();
+    ink.focus({preventScroll:true});
+  }
+  function thumbnails() {
+    stack.hidden=pages.length===1;
+    extra.disabled=pages.length>=LIMIT || blank(state);
+    extra.title=pages.length>=LIMIT?"Up to twelve drawing pages":
+      blank(state)?"Draw here first":"Keep this shape and start a new one";
+    if(stack.hidden){tabs.replaceChildren();return}
+    const buttons=pages.map((item,k)=>{
+      const b=document.createElement("button");
+      b.type="button";
+      b.className="swatch";
+      const label="Shape "+(k+1);
+      b.setAttribute("aria-label",label+(blank(item)?", blank":""));
+      b.title="Edit "+label.toLowerCase();
+      b.setAttribute("aria-pressed",String(index===k));
+      if(blank(item)) b.textContent=k+1;
+      else {
+        const c=canvas(112,112);
+        const t=c.getContext("2d");
+        t.scale(c.width/SIZE,c.height/SIZE);
+        render(t,item);
+        b.append(c);
+      }
+      b.onclick=()=>showPage(k);
+      return b;
+    });
+    tabs.replaceChildren(...buttons);
+    const chosen=buttons[index];
+    tabs.scrollLeft=Math.max(0,chosen.offsetLeft+chosen.offsetWidth/2-tabs.clientWidth/2);
+    $("#remove-shape").title="Remove shape "+(index+1);
+    $("#shape-count").textContent=(index+1)+" / "+pages.length;
+  }
+  function paint() {
+    state=pages[index];
+    render(ctx,state);
+    $("#blank").hidden=!blank(state);
+    $("#blank").textContent=pages.length===1?"Draw your first shape":"Draw shape "+(index+1)+" or choose an example";
     $("#undo").setAttribute("aria-disabled",String(!history.length));
+    $("#clear").title=pages.length===1?"Start on a blank page":"Clear only this shape";
     for (const [k,image] of Object.entries(presets))
       image.parentElement.setAttribute("aria-pressed",String(k===selected()));
+    thumbnails();
   }
-  function change(next, notify=true) {
-    if (active) cancel();
-    history.push(state);
+  function changeSet(next,i,notify=true) {
+    if(active)cancel();
+    history.push(saved());
     if(history.length>48)history.shift();
     future=[];
-    state=next;
+    pages=next;
+    index=i;
     revision++;
     paint();
     if(notify)changed();
   }
+  function change(next) {
+    changeSet(pages.map((v,k)=>k===index?next:v),index);
+  }
   function back(reverse=false) {
-    if(active) cancel();
+    if(active)cancel();
     const [src,dest]=reverse?[future,history]:[history,future];
     if(!src.length)return;
-    dest.push(state);
-    state=src.pop();
+    dest.push(saved());
+    ({pages,index}=src.pop());
     revision++;
+    tool(false);
     paint();
     changed();
   }
+  extra.onclick=()=>{
+    if(blank(state)||pages.length>=LIMIT)return;
+    const free=pages.findIndex(blank);
+    if(free>=0){showPage(free);return}
+    tool(false);
+    changeSet([...pages,empty()],pages.length,false);
+    ink.focus({preventScroll:true});
+    warm();
+  };
+  $("#remove-shape").onclick=()=>{
+    if(pages.length===1)return;
+    tool(false);
+    changeSet(pages.filter((v,k)=>k!==index),Math.min(index,pages.length-2));
+  };
+  $("#reset-shapes").onclick=()=>{tool(false);changeSet([empty()],0)};
   function point(e) {
     const rect=ink.getBoundingClientRect();
     const x=(e.clientX-rect.left)/rect.width, y=(e.clientY-rect.top)/rect.height;
@@ -185,7 +247,13 @@ export function pad({changed, error, warm}) {
     const {stroke}=active;
     active=null;
     const base=selected()&&!stroke.erase?empty():state;
-    change({...base,strokes:[...base.strokes,stroke]});
+    const next={...base,strokes:[...base.strokes,stroke],key:"shape-"+(++nextId)};
+    if(stroke.erase){
+      const pixels=ctx.getImageData(0,0,SIZE,SIZE).data;
+      let visible=false;
+      for(let i=3;i<pixels.length;i+=4) if(pixels[i]>127){visible=true;break}
+      change(visible?next:empty());
+    } else change(next);
     if (e.pointerType!=="mouse") cursor.hidden=true;
   }
   function cancel() {
@@ -206,7 +274,7 @@ export function pad({changed, error, warm}) {
   $("#clear").onclick=()=>{tool(false);change(empty());warm()};
   for (const [k,img] of Object.entries(presets)) {
     img.parentElement.onclick=()=>{tool(false);change(sample(k))};
-    img.addEventListener("load",()=>{if(!active && state.base===img)paint()});
+    img.addEventListener("load",()=>{if(!active && pages.some(item=>item.base===img))paint()});
   }
   document.addEventListener("keydown",e=>{
     if(e.target.matches("input,textarea,select") || e.altKey)return;
@@ -228,7 +296,12 @@ export function pad({changed, error, warm}) {
       const images=await Promise.all((await readFiles(files)).map(imageOf));
       if(rev!==revision || seq!==ticket || active)return;
       tool(false);
-      change({base:allOnOne(images),preset:null,strokes:[]});
+      // Replace the initial example or a blank page. Keep hand-drawn work.
+      const keep=pages.filter((v,k)=>!(k===index&&(blank(v)||v.preset&&!v.strokes.length)));
+      if(keep.length+images.length>LIMIT)throw Error("Keep up to twelve drawings in this set.");
+      const at=Math.min(index+(keep.length===pages.length?1:0),keep.length);
+      keep.splice(at,0,...images.map(imported));
+      changeSet(keep,at);
     } catch(e) { if(seq===ticket && rev===revision)error(e.message) }
   }
   const input=$("#files");
@@ -249,13 +322,26 @@ export function pad({changed, error, warm}) {
   width();
   paint();
   return {
-    get preset(){return selected()},
-    get id(){return selected()||"pen-"+revision},
-    get empty(){return !state.base&&!state.strokes.length},
-    async mask() {
-      const png=await new Promise(resolve=>ink.toBlob(resolve,"image/png"));
-      if(!png)throw Error("The browser could not read this drawing.");
-      return png.arrayBuffer();
+    get preset(){
+      const items=included();
+      return items.length===1&&!items[0].strokes.length?items[0].preset:null;
+    },
+    get id(){return included().map(item=>item.key).join("+")||"empty"},
+    get empty(){return included().length===0},
+    get count(){return included().length},
+    async masks() {
+      const current=included();
+      const buffers=[];
+      const c=canvas(SIZE,SIZE);
+      const surface=c.getContext("2d");
+      for(const item of current){
+        if(item.preset && !item.base.naturalWidth)await item.base.decode();
+        render(surface,item);
+        const png=await new Promise(resolve=>c.toBlob(resolve,"image/png"));
+        if(!png)throw Error("The browser could not read this drawing.");
+        buffers.push(await png.arrayBuffer());
+      }
+      return buffers;
     }
   };
 }

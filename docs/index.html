@@ -9,8 +9,8 @@
   <link rel="icon" type="image/svg+xml" href="assets/figure.svg">
   <link rel="preload" href="fonts/CrimsonPro-Bold.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/figure-grown-9.json" as="fetch" crossorigin>
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="main.js"></script>
+  <link rel="stylesheet" href="style.css?v=sets1">
+  <script type="module" src="main.js?v=sets1"></script>
 </head>
 <body>
   <svg aria-hidden="true" width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg">
@@ -37,18 +37,19 @@
         <a href="https://github.com/lukketsvane/growing-a-jigsaw" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#git"/></svg>GitHub</a>
         <a href="https://github.com/lukketsvane/growing-a-jigsaw/blob/main/weights/README.md" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#down"/></svg>Weights</a>
       </nav>
-      <p class="invitation">Draw a shape and watch it grow into a puzzle.</p>
+      <p class="invitation">Draw one shape or several and grow a puzzle.</p>
     </header>
     <noscript>Turn on JavaScript to draw, or use the Python package on GitHub.</noscript>
     <section class="demo" aria-label="Make a jigsaw">
       <div class="left">
         <div class="toolbar">
           <h2>Draw</h2>
-          <button type="button" id="undo" aria-disabled="true" title="Undo the last change (Ctrl or Cmd + Z)">
-            <svg aria-hidden="true"><use href="#back"/></svg>Undo
+          <button type="button" id="another" title="Keep this shape and start a new one" aria-label="Add shape"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Add shape</button>
+          <button type="button" id="undo" aria-label="Undo" aria-disabled="true" title="Undo the last change (Ctrl or Cmd + Z)">
+            <svg aria-hidden="true"><use href="#back"/></svg><span>Undo</span>
           </button>
-          <button type="button" id="clear" title="Start on a blank page"><svg aria-hidden="true"><use href="#bin"/></svg>Clear</button>
-          <button type="button" id="add" title="Import one or more SVG or PNG files"><svg aria-hidden="true"><use href="#up"/></svg>Import</button>
+          <button type="button" id="clear" aria-label="Clear" title="Start on a blank page"><svg aria-hidden="true"><use href="#bin"/></svg><span>Clear</span></button>
+          <button type="button" id="add" aria-label="Import" title="Import one or more SVG or PNG files"><svg aria-hidden="true"><use href="#up"/></svg><span>Import</span></button>
           <input id="files" type="file" accept=".svg,.png,image/png,image/svg+xml" multiple hidden>
         </div>
         <div id="pad" class="square">
@@ -56,7 +57,7 @@
           <div class="cursor" aria-hidden="true" hidden></div>
           <span id="blank" hidden>Draw one shape or several</span>
         </div>
-        <p id="hint" class="sr">Draw to replace the example. Separate marks grow into different pieces. Use Import or choose a sample for a keyboard alternative.</p>
+        <p id="hint" class="sr">Draw to replace this example. Add shape keeps it and opens another page. Each solid mark becomes a motif. Use Import or the examples for a keyboard alternative.</p>
         <div class="tools">
           <div class="pen-tools" role="group" aria-label="Drawing tools">
             <button type="button" id="pen" aria-label="Pen" title="Pen (B)" aria-pressed="true"><svg aria-hidden="true"><use href="#pencil"/></svg></button>
@@ -70,6 +71,12 @@
             <button type="button" data-preset="animal" aria-pressed="false" aria-label="Animal" title="Animal"><img src="assets/animal.svg" alt="" draggable="false"></button>
           </div>
         </div>
+        <div id="shapes" hidden>
+          <div id="swatches" role="group" aria-label="Your shapes"></div>
+          <span id="shape-count" aria-live="polite"></span>
+          <button type="button" id="remove-shape" aria-label="Remove current shape" title="Remove current shape"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button>
+          <button type="button" id="reset-shapes">Clear all</button>
+        </div>
       </div>
       <div class="right">
         <div class="toolbar">
@@ -79,6 +86,8 @@
         </div>
         <div id="canvas" class="square" aria-busy="true">
           <svg id="board" viewBox="0 0 180 180" role="img" aria-label="Jigsaw preview"></svg>
+          <button type="button" id="preview-grow" hidden>Grow puzzle</button>
+          <span id="processing" hidden></span>
         </div>
         <div class="tools settings">
           <div class="picker">
@@ -111,7 +120,7 @@
       <div id="results"></div>
       <details class="notes">
         <summary>About your drawing</summary>
-        <p>Sketch one or more silhouettes, or import dark shapes on white or transparency. Separate marks become separate motifs. Holes fill in. Use <em>Show seeds</em> to compare the original contours. The blue pieces follow the drawing most closely. Tabs add rounded joints where both sides have room.</p>
+        <p>Draw over the example to replace it. Choose <em>Add shape</em> to keep the current drawing and open a fresh page. Switch between thumbnails to edit the set. All the drawings grow into one puzzle. You can also import dark shapes on white or transparency. Separate marks become separate motifs. Holes fill in. Use <em>Show seeds</em> to compare the original contours. The blue pieces follow the drawing most closely. Tabs add rounded joints where both sides have room.</p>
         <p>Your files stay in this browser. The first new pattern downloads the geometry tools. For a different board outline, dimensions or more pieces, use the <a href="https://github.com/lukketsvane/growing-a-jigsaw#make-a-puzzle">Python version</a>.</p>
         <p id="measure"></p>
         <p class="credits">The three starting drawings adapt earlier PetroNet masks. The figure and boat are after Sven-Gunnar Broström and Kenneth Ihrestam, Stiftelsen för dokumentation av Bohusläns hällristningar. The animal is after Johannes Bøe, Universitetet i Bergen. We smoothed the outer contours and filled the holes. <a href="https://shfa.dh.gu.se/image/127605">Figure</a>, <a href="https://shfa.dh.gu.se/image/127610">boat</a> and <a href="https://shfa.dh.gu.se/image/134420">animal</a> via SHFA, University of Gothenburg, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>

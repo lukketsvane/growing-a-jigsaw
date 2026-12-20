@@ -200,3 +200,39 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.58em }
   .pen-tools button { min-width:34px }
 }
 @media (prefers-reduced-motion:reduce) { #generate.running svg { animation:none } }
+
+.left .toolbar {gap:clamp(10px,1.56cqw,20px)}
+.left .toolbar button {gap:.31em}
+#another {color:var(--blue)}
+#another:disabled {color:var(--quiet);opacity:.7}
+#another svg {stroke-width:1.9;width:1em}
+#shapes,#swatches {display:flex;align-items:center}
+#shapes {font: max(14px,1.23cqw)/1.2 var(--sans);border-top:1px solid #bbb; padding:.45em 0;gap:8px}
+#swatches {position:relative;min-width:0;gap:5px;flex:auto;overflow:auto;scrollbar-width:thin}
+#shape-count {font-variant-numeric:tabular-nums;color:#56565c;white-space:nowrap;letter-spacing:0}
+.swatch {flex:0 0 48px;height:48px;outline-offset:-2px;border-bottom:2px solid transparent}
+.swatch:hover {background:#f4f4f4}
+.swatch[aria-pressed=true] {border-color:var(--blue);color:var(--blue)}
+.swatch canvas {width:40px;height:40px;pointer-events:none}
+#remove-shape {width:36px;flex:none}
+#reset-shapes {white-space:nowrap}
+#canvas {position:relative}
+#canvas.stale {box-shadow:inset 0 0 0 1px #999}
+#canvas.stale #board {opacity:.135}
+#preview-grow,#processing {position:absolute;inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;color:white;background:var(--ink);padding:.8em 1.15em;border-radius:4px;font:max(15px,1.52cqw)/1.2 var(--sans)}
+#processing {background:white;color:var(--ink);outline:1px solid var(--ink);font-size:max(14px,1.3cqw);max-width:95%;white-space:normal;text-align:center}
+#preview-grow:hover {background:var(--blue)}
+@media(max-width:950px) and (min-width:761px), (max-width:477px) {
+  .left .toolbar {gap:1cqw}
+  .left .toolbar button:not(#another) {width:38px;min-height:42px}
+  .left .toolbar button:not(#another) svg {width:21px;height:21px}
+  .left .toolbar button span {display:none}
+  #another {margin-right:1.7cqw}
+  .swatch {flex-basis:42px;height:44px}
+  .swatch canvas {width:37px;height:37px}
+}
+@media (max-width:760px){
+  #another {font-size:15px}
+  #shapes {margin-bottom:10px;gap:5px}
+  #blank {font-size:clamp(16px,4.6cqw,21px)}
+}

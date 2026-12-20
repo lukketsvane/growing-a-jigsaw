@@ -1,4 +1,4 @@
-import {pad, rangeFill} from "./ink.js";
+import {pad, rangeFill} from "./ink.js?v=sets1";
 
 const $=s=>document.querySelector(s);
 const el={
@@ -15,10 +15,18 @@ const same=()=>shown&&key(shown.params)===key(params());
 
 function say(message="",issue=false) {
   el.status.textContent=message;
+  if(!$("#processing").hidden)$("#processing").textContent=message||"Preparing the puzzle…";
   el.status.classList.toggle("issue",issue);
 }
 function busy(value) {
-  el.save.disabled=value || !same();
+  const stale=!same();
+  el.canvas.classList.toggle("stale",stale || value);
+  const call=$("#preview-grow");
+  call.hidden=value || !stale || drawing.empty;
+  call.textContent=drawing.count>1?"Grow "+drawing.count+" shapes":"Grow puzzle";
+  $("#processing").hidden=!value;
+  if(value)$("#processing").textContent="Preparing the puzzle…";
+  el.save.disabled=value || stale;
   el.canvas.setAttribute("aria-busy",String(value));
   el.grow.classList.toggle("running",value);
   el.grow.disabled=value || drawing.empty;
@@ -51,7 +59,7 @@ function show(data) {
   shown={params:params(),data};
   cache.set(key(shown.params),data);
   while (cache.size>10)cache.delete(cache.keys().next().value);
-  const title=names[drawing.preset]||"Your drawing";
+  const title=names[drawing.preset]||(drawing.count>1?"Your "+drawing.count+" shapes":"Your drawing");
   el.board.setAttribute("viewBox",v.box.join(" "));
   el.board.setAttribute("aria-label",title+", "+m.pieces+" pieces. "+m.highlights+" highlighted shapes.");
   el.board.replaceChildren(
@@ -74,7 +82,7 @@ function show(data) {
 
 function engine() {
   if(worker)return worker;
-  const w=new Worker(new URL("./worker.js",import.meta.url),{type:"module"});
+  const w=new Worker(new URL("./worker.js?v=sets1",import.meta.url),{type:"module"});
   worker=w;
   function reset(){
     w.terminate();
@@ -118,6 +126,7 @@ function warm() {
 async function request() {
   clearTimeout(timer);
   if(drawing.empty){fail("Draw or import at least one shape.");return}
+  if(drawing.count>count)setCount(drawing.count);
   const job=params(), ticket=++serial;
   pending=ticket;
   const cached=cache.get(key(job));
@@ -137,7 +146,7 @@ async function request() {
   if(ticket!==serial)return;
   say(ready?"Growing "+count+" pieces…":stage||"Loading the model…");
   try {
-    const images=job.preset ? null : [await drawing.mask()];
+    const images=job.preset ? null : await drawing.masks();
     if(ticket!==serial)return;
     engine().postMessage({...job,images,type:"grow",request:ticket},images||[]);
   } catch(e) {if(ticket===serial)fail(e.message)}
@@ -147,7 +156,7 @@ function drawChanged() {
   invalidate();
   if(drawing.preset || cache.has(key(params())))request();
   else if(drawing.empty)say("Draw a new shape, choose an example or import an SVG or PNG.");
-  else say("Draw another shape or choose Grow.");
+  else say();
 }
 function setCount(n) {
   count=Number.isFinite(n)?Math.min(100,Math.max(4,Math.round(n))):count;
@@ -187,6 +196,7 @@ el.grow.onclick=()=>{
   }
   request();
 };
+$("#preview-grow").onclick=()=>el.grow.click();
 el.seeds.onchange=()=>el.board.classList.toggle("reveal",el.seeds.checked);
 el.save.onclick=()=>{
   if (!same() || pending)return;
