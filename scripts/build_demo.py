@@ -39,7 +39,7 @@ def main():
         for name, file in PRESETS.items():
             source = (ROOT/"examples"/file).read_bytes()
             (target/f"{name}.svg").write_bytes(source)
-            png = svg_to_bytes(svg_string=source.decode(), width=768, skip_system_fonts=True)
+            png = svg_to_bytes(svg_string=source.decode(), width=768, dpi=96, skip_system_fonts=True)
             out.writestr(ZipInfo(f"{name}.png"), png, compress_type=ZIP_DEFLATED)
     print(package.name, sha256(package.read_bytes()).hexdigest(), flush=True)
     if args.engine_only:
@@ -47,10 +47,10 @@ def main():
     for name in args.only:
         shapes = read_shapes([ROOT/"examples"/PRESETS[name]])
         for seed in args.seeds:
-            board = generate(shapes, domain(304.8), 36, seed, upright=True)
-            for pattern in ("grown", "tabs"):
+            board = generate(shapes, domain(304.8), 36, seed, upright=True, highlights=None, steps=145)
+            for pattern in ("branches", "grown", "tabs"):
                 result = (board if pattern == "grown" else
-                          finish(board.board, board.anchors, seed, "tabs"))
+                          finish(board.board, board.anchors, seed, pattern))
                 print(name, pattern, seed, result.measurements["width"], flush=True)
                 write_json(target/f"{name}-{pattern}-{seed}.json", result.display())
 

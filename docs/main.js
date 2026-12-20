@@ -1,4 +1,4 @@
-import {pad, rangeFill} from "./ink.js?v=sets1";
+import {pad, rangeFill} from "./ink.js?v=limbs2";
 
 const $=s=>document.querySelector(s);
 const el={
@@ -27,6 +27,7 @@ function busy(value) {
   $("#processing").hidden=!value;
   if(value)$("#processing").textContent="Preparing the puzzle…";
   el.save.disabled=value || stale;
+  lift.disabled=el.seeds.disabled=value||stale;
   el.canvas.setAttribute("aria-busy",String(value));
   el.grow.classList.toggle("running",value);
   el.grow.disabled=value || drawing.empty;
@@ -49,6 +50,93 @@ function path(d,style) {
   x.setAttribute("class",style);
   return x;
 }
+const lift=$("#lift");
+let loose=false, selected=-1, tiles=[], places=[];
+const transform=(tile,scale,x,y)=>"translate("+x+" "+y+") scale("+scale+") translate("+(-tile.cx)+" "+(-tile.cy)+")";
+function inspectPiece(k) {
+  if(!shown || !same() || pending)return;
+  selected=selected===k?-1:k;
+  if(selected===-1){
+    el.board.classList.remove("solo");
+    el.board.querySelector(".raised")?.remove();
+    return;
+  }
+  const v=shown.data.preview, w=v.box[2], h=v.box[3];
+  const tile=places[k];
+  const x=path(v.tiles[k],"raised");
+  x.setAttribute("transform",transform(tile,.78*Math.min(w/tile.w,h/tile.h),w/2,h/2));
+  el.board.querySelector(".raised")?.remove();
+  el.board.classList.add("solo");
+  el.board.append(x);
+}
+function spread(on) {
+  if(!tiles.length)return;
+  if(selected!==-1)inspectPiece(selected);
+  loose=on;
+  if(loose){el.seeds.checked=false;el.board.classList.remove("reveal")}
+  el.board.classList.toggle("loose",loose);
+  lift.setAttribute("aria-pressed",String(loose));
+  lift.title=loose?"Put the pieces back":"Lay out the pieces individually";
+  tiles.forEach((p,i)=>{
+    const t=places[i];
+    p.setAttribute("transform",loose?transform(t,t.r,t.x,t.y):"translate(0 0)");
+  });
+}
+function displayBoard(v) {
+  el.board.classList.remove("solo","loose");
+  el.board.replaceChildren();
+  selected=-1;
+  tiles=[];
+  const keep=new Set(v.selected);
+  const w=v.box[2],h=v.box[3];
+  const cols=Math.ceil(Math.sqrt(v.tiles.length)),rows=Math.ceil(v.tiles.length/cols);
+  const slot=Math.min(w/cols,h/rows);
+  const group=document.createElementNS("http://www.w3.org/2000/svg","g");
+  group.setAttribute("class","pieces");
+  el.board.append(group);
+  tiles=v.tiles.map((d,i)=>{
+    const p=path(d,keep.has(i)?"tile anchor":"tile");
+    p.dataset.piece=i;
+    group.append(p);
+    return p;
+  });
+  places=tiles.map((p,id)=>{
+    const b=p.getBBox();
+    return {id,cx:b.x+.5*b.width,cy:b.y+.5*b.height,w:b.width,h:b.height};
+  });
+  // Keep the relative order of the pieces within each row.
+  const sorted=[...places].sort((a,b)=>a.cy-b.cy);
+  for(let i=0;i<rows;i++){
+    const row=sorted.slice(i*cols,(i+1)*cols).sort((a,b)=>a.cx-b.cx);
+    row.forEach((t,j)=>{
+      t.r=.88*slot/Math.max(t.w,t.h,.001);
+      t.x=.5*w+slot*(j+.5-.5*row.length);
+      t.y=.5*h+slot*(i+.5-.5*rows);
+    });
+  }
+  el.board.append(path(v.seams.join(" ")+" "+v.border,"edges"),path(v.targets.join(" "),"targets"));
+  spread(loose);
+}
+lift.onclick=()=>spread(!loose);
+el.board.onclick=e=>{
+  if(selected>=0)inspectPiece(selected);
+  else if(e.target.dataset.piece!==undefined)inspectPiece(Number(e.target.dataset.piece));
+};
+el.board.addEventListener("keydown",event=>{
+  if(event.key==="Escape"){
+    if(selected>=0)inspectPiece(selected);
+    else spread(false);
+  } else if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
+    event.preventDefault();
+    const diff=event.key==="ArrowLeft"?-1:1;
+    inspectPiece(selected<0?0:(selected+diff+tiles.length)%tiles.length);
+  } else if(event.key==="Enter"||event.key===" "){
+    event.preventDefault();
+    if(selected>=0)inspectPiece(selected);else spread(!loose);
+  }
+});
+el.board.setAttribute("tabindex","0");
+el.board.setAttribute("title","Select any piece to see its outline. Use the arrow keys to step through the pieces.");
 function show(data) {
   const {preview:v,measurements:m}=data;
   if (m.pieces!==count || m.seed!==seed || m.pattern!==el.pattern.value) {
@@ -62,10 +150,7 @@ function show(data) {
   const title=names[drawing.preset]||(drawing.count>1?"Your "+drawing.count+" shapes":"Your drawing");
   el.board.setAttribute("viewBox",v.box.join(" "));
   el.board.setAttribute("aria-label",title+", "+m.pieces+" pieces. "+m.highlights+" highlighted shapes.");
-  el.board.replaceChildren(
-    path(v.face.join(" "),"anchor"),
-    path(v.seams.join(" ")+" "+v.border,"edges"),
-    path(v.targets.join(" "),"targets"));
+  displayBoard(v);
   el.save.title="Save "+m.pieces+" pieces as one SVG";
   el.measure.textContent=title+" · Seed "+m.seed+" · "+m.pieces+" pieces · "+m.width_mm+" mm square · "
     +(m.line_mm/1000).toFixed(2)+" m of lines. "+(m.pattern==="tabs"?m.tabs+" tabs. ":"")
@@ -82,7 +167,7 @@ function show(data) {
 
 function engine() {
   if(worker)return worker;
-  const w=new Worker(new URL("./worker.js?v=sets1",import.meta.url),{type:"module"});
+  const w=new Worker(new URL("./worker.js?v=limbs2",import.meta.url),{type:"module"});
   worker=w;
   function reset(){
     w.terminate();
@@ -134,7 +219,7 @@ async function request() {
   busy(true);
   if(job.preset && job.count===36 && [9,37].includes(job.seed)) {
     try {
-      const file=["assets/"+job.preset,job.pattern,job.seed].join("-")+".json";
+      const file=["assets/"+job.preset,job.pattern,job.seed].join("-")+".json?v=limbs2";
       const r=await fetch(file);
       if(r.ok) {
         const data=await r.json();
@@ -197,7 +282,7 @@ el.grow.onclick=()=>{
   request();
 };
 $("#preview-grow").onclick=()=>el.grow.click();
-el.seeds.onchange=()=>el.board.classList.toggle("reveal",el.seeds.checked);
+el.seeds.onchange=()=>{if(el.seeds.checked)spread(false);el.board.classList.toggle("reveal",el.seeds.checked)};
 el.save.onclick=()=>{
   if (!same() || pending)return;
   const file=URL.createObjectURL(new Blob([shown.data.svg],{type:"image/svg+xml"}));

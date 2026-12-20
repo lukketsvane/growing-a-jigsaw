@@ -4,7 +4,7 @@ const progress = stage => self.postMessage({type: "progress", stage});
 
 async function boot() {
   progress("Loading the model…");
-  const source = fetch(new URL("assets/engine.zip", self.location.href)).then(res => {
+  const source = fetch(new URL("assets/engine.zip?v=limbs2", self.location.href)).then(res => {
     if (!res.ok) throw new Error("The model could not load.");
     return res.arrayBuffer();
   });
@@ -27,9 +27,9 @@ def render(data):
     fresh = (req["id"], req["count"], req["seed"])
     if fresh != _key:
         shapes = read_shapes(req["files"])
-        _cache = generate(shapes, domain(304.8), count=req["count"], seed=req["seed"], upright=True, model=_model)
+        _cache = generate(shapes, domain(304.8), count=req["count"], seed=req["seed"], upright=True, model=_model, steps=145, highlights=None)
         _key = fresh
-    obj = _cache if req["pattern"] == "grown" else finish(_cache.board, _cache.anchors, req["seed"], "tabs")
+    obj = _cache if req["pattern"] == "grown" else finish(_cache.board, _cache.anchors, req["seed"], req["pattern"])
     return json.dumps(obj.display(), separators=(",", ":"), allow_nan=False)
 `);
   self.postMessage({type:"ready"});

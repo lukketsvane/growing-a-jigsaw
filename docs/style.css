@@ -236,3 +236,34 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.58em }
   #shapes {margin-bottom:10px;gap:5px}
   #blank {font-size:clamp(16px,4.6cqw,21px)}
 }
+
+/* The sheet and the assembled panel share the same vector faces. */
+#lift[aria-pressed=true] { color:var(--blue) }
+#board:focus-visible { outline:2px solid var(--blue);outline-offset:-2px }
+#board .tile:not(.anchor) { fill:white }
+#board .tile { cursor:zoom-in }
+#board .edges,#board .targets { pointer-events:none }
+#board.loose .edges,#board.solo .edges,#board.solo .targets { display:none }
+#board.loose .tile,#board .raised { vector-effect:non-scaling-stroke;stroke-width:1.04;stroke:var(--ink);stroke-linejoin:round }
+#board.loose,#board.solo { box-shadow:inset 0 0 0 1px #999 }
+#board.solo {cursor:zoom-out}
+#board.solo .pieces {visibility:hidden}
+#board .raised {fill:var(--blue);cursor:zoom-out}
+#canvas.stale #board { pointer-events:none }
+@media(hover:hover) {
+  #board .tile:not(.anchor):hover {fill:#e2e8ff}
+  #board .tile.anchor:hover {fill:#132e81}
+}
+@media (max-width:950px) and (min-width:761px), (max-width:477px){
+  .right .toolbar {gap:3.1cqw}
+  .right .toolbar button,.right .show {gap:.31em}
+  #lift svg {display:none}
+  .right .tools {font-size:clamp(14px,4.35cqw,16px)}
+  .right .pattern select {padding-right:1.35em}
+  .right .pattern svg {right:.08em}
+  .right #generate {min-width:82px;gap:.31em}
+}
+@media(max-width:350px){
+  #save svg {display:none}
+  .right .tools {font-size:14px}
+}

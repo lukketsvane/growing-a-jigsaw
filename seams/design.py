@@ -51,8 +51,12 @@ def finish(board, anchors=(), seed=37, pattern="grown", refine=0):
         from .tabs import add_tabs
         faces, counts = add_tabs(board, faces, anchors=anchors, seed=seed)
         info.update(counts)
+    elif pattern == "branches":
+        from .branches import branch
+        faces, counts = branch(board, faces, anchors=anchors, seed=seed)
+        info.update(counts)
     elif pattern != "grown":
-        raise ValueError("Choose grown or tabs")
+        raise ValueError("Choose branches, grown or tabs")
     svg = export_svg(board, faces)
     info.update(readback(svg, len(faces)))
     info.update(summary(board, faces))
@@ -63,6 +67,8 @@ def generate(shapes, region, count=36, seed=37, pattern="grown", highlights=4,
              upright=False, model=None, refine=0, steps=210):
     if not (isinstance(count, int) and count >= len(shapes) > 0):
         raise ValueError(f"Choose at least {len(shapes)} pieces for {len(shapes)} shapes")
+    if highlights is None:
+        highlights = max(len(shapes), round(.24*count))
     if highlights < 0:
         raise ValueError("Use zero or more highlighted shapes")
     if region.area <= 0 or np.prod(region.bounds[2:])/region.area > 20.:

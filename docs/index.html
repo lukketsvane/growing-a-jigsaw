@@ -8,9 +8,9 @@
   <title>Growing a jigsaw — Iver Finne</title>
   <link rel="icon" type="image/svg+xml" href="assets/figure.svg">
   <link rel="preload" href="fonts/CrimsonPro-Bold.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="assets/figure-grown-9.json" as="fetch" crossorigin>
-  <link rel="stylesheet" href="style.css?v=sets1">
-  <script type="module" src="main.js?v=sets1"></script>
+  <link rel="preload" href="assets/figure-branches-9.json?v=limbs2" as="fetch" crossorigin>
+  <link rel="stylesheet" href="style.css?v=limbs2">
+  <script type="module" src="main.js?v=limbs2"></script>
 </head>
 <body>
   <svg aria-hidden="true" width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg">
@@ -81,7 +81,8 @@
       <div class="right">
         <div class="toolbar">
           <h2>Puzzle</h2>
-          <label class="show"><input type="checkbox" id="seeds">Show seeds</label>
+          <button type="button" id="lift" aria-pressed="false" title="Lay out the pieces individually" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Lift</button>
+          <label class="show"><input type="checkbox" id="seeds"><span>Show seeds</span></label>
           <button type="button" id="save" title="Download the shared cut paths as SVG" disabled><svg aria-hidden="true"><use href="#down"/></svg>SVG</button>
         </div>
         <div id="canvas" class="square" aria-busy="true">
@@ -99,7 +100,7 @@
             </div>
           </div>
           <label class="pattern">
-            <select id="pattern" aria-label="Pattern"><option value="grown">Grown</option><option value="tabs">Tabs</option></select>
+            <select id="pattern" aria-label="Pattern"><option value="branches">Branches</option><option value="tabs">Tabs</option><option value="grown">Grown</option></select>
             <svg aria-hidden="true"><use href="#chevron"/></svg>
           </label>
           <button type="button" id="generate"><svg aria-hidden="true"><use href="#turn"/></svg><span>Grow</span></button>
@@ -120,7 +121,7 @@
       <div id="results"></div>
       <details class="notes">
         <summary>About your drawing</summary>
-        <p>Draw over the example to replace it. Choose <em>Add shape</em> to keep the current drawing and open a fresh page. Switch between thumbnails to edit the set. All the drawings grow into one puzzle. You can also import dark shapes on white or transparency. Separate marks become separate motifs. Holes fill in. Use <em>Show seeds</em> to compare the original contours. The blue pieces follow the drawing most closely. Tabs add rounded joints where both sides have room.</p>
+        <p>Draw over the example to replace it. Choose <em>Add shape</em> to keep the current drawing and open a fresh page. Switch between thumbnails to edit the set. All the drawings grow into one puzzle. You can also import dark shapes on white or transparency. Separate marks become separate motifs. Holes fill in. Use <em>Show seeds</em> to compare the original contours. Blue marks the pieces closest to the original drawing. Select any piece to see its outline. <em>Lift</em> lays out all the pieces at individual scales. Use <em>Branches</em> for curled joints, <em>Tabs</em> for round ones or <em>Grown</em> for the shared edges before joints are added.</p>
         <p>Your files stay in this browser. The first new pattern downloads the geometry tools. For a different board outline, dimensions or more pieces, use the <a href="https://github.com/lukketsvane/growing-a-jigsaw#make-a-puzzle">Python version</a>.</p>
         <p id="measure"></p>
         <p class="credits">The three starting drawings adapt earlier PetroNet masks. The figure and boat are after Sven-Gunnar Broström and Kenneth Ihrestam, Stiftelsen för dokumentation av Bohusläns hällristningar. The animal is after Johannes Bøe, Universitetet i Bergen. We smoothed the outer contours and filled the holes. <a href="https://shfa.dh.gu.se/image/127605">Figure</a>, <a href="https://shfa.dh.gu.se/image/127610">boat</a> and <a href="https://shfa.dh.gu.se/image/134420">animal</a> via SHFA, University of Gothenburg, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>

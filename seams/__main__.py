@@ -17,8 +17,8 @@ def main():
     parser.add_argument("--height", type=float, help="Defaults to width for rectangular designs")
     parser.add_argument("--outline", type=Path, help="One filled shape defines the board instead")
     parser.add_argument("--seed", type=int, default=37)
-    parser.add_argument("--pattern", choices=("grown", "tabs"), default="grown")
-    parser.add_argument("--highlights", type=int, default=4,
+    parser.add_argument("--pattern", choices=("branches", "grown", "tabs"), default="branches")
+    parser.add_argument("--highlights", type=int, default=None,
                         help="Up to this many reference pieces keep close to the drawing")
     parser.add_argument("--upright", action="store_true", help="Preserve input orientation")
     parser.add_argument("--inverse", action="store_true", help="Read white figures on black")

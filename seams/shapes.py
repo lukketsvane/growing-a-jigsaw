@@ -30,7 +30,7 @@ def _image(path):
             raise ValueError("Convert external objects to paths first")
         if re.search(r"<text\b", svg, re.I):
             raise ValueError("Convert text to paths first")
-        data = svg_to_bytes(svg_string=svg, width=768, skip_system_fonts=True)
+        data = svg_to_bytes(svg_string=svg, width=768, dpi=96, skip_system_fonts=True)
     else:
         data = path.read_bytes()
     image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_UNCHANGED)

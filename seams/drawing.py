@@ -99,6 +99,8 @@ def preview(board, faces, anchors=(), places=3):
                 face=[polygon(faces[i]) for i in anchors],
                 seams=[path(x, False, places) for x in interfaces(faces)],
                 border=polygon(board.domain),
+                tiles=[polygon(p) for p in faces],
+                selected=[int(i) for i in anchors],
                 targets=[polygon(p) for p in board.targets])
 
 
